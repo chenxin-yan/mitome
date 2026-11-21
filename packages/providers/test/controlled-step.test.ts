@@ -25,6 +25,7 @@ import { FetchHttpClient } from "effect/http";
 import { WebSocketServer } from "ws";
 import { Agent, type ExecutionUsage, Mitome, Provider, TranscriptId, Turn } from "@mitome/core";
 import { localTools, loop, Session, step } from "@mitome/core/kernel";
+import { anthropic } from "../src/anthropic/index.js";
 import { credential, writeAuthFile } from "./openai-codex/auth-file.js";
 import { codex } from "../src/openai-codex/index.js";
 import { openaiCompatible } from "../src/openai-compatible/index.js";
@@ -576,6 +577,88 @@ describe.each(bindings)("controlled Step through $name", (binding) => {
       });
       expect(looped.log).toEqual([]);
     }));
+});
+
+// Anthropic Messages (non-streaming, as controlled generation uses).
+const anthropicReply = (reply: Reply, response: ServerResponse) => {
+  const message = (stopReason: string, content: ReadonlyArray<Json>) => ({
+    id: "msg-test",
+    type: "message",
+    role: "assistant",
+    model: "claude-sonnet-4-6",
+    content,
+    stop_reason: stopReason,
+    stop_sequence: null,
+    usage: {
+      input_tokens: 1,
+      output_tokens: 1,
+      cache_creation: null,
+      cache_creation_input_tokens: null,
+      cache_read_input_tokens: null,
+      service_tier: "standard",
+    },
+  });
+  const toolUse = (index: number, name: string, value: string) => ({
+    type: "tool_use",
+    id: `toolu-${index}`,
+    name,
+    input: { key: value },
+  });
+  if (reply === "calls") {
+    return json(
+      response,
+      200,
+      message("tool_use", [toolUse(1, "first", "a"), toolUse(2, "second", "b")]),
+    );
+  }
+  return json(response, 200, message("end_turn", [{ type: "text", text: "done" }]));
+};
+
+describe("controlled Step through anthropic", () => {
+  it("runs Tool Calls and sends their results back", async () => {
+    const server = await upstream("/v1/messages", ["calls", "text"], anthropicReply);
+    try {
+      const outcome = await run(
+        runTurn(
+          Provider.model(
+            anthropic({ apiKey: { env: key }, baseUrl: server.url }),
+            "claude-sonnet-4-6",
+          ),
+        ),
+      );
+      expect(Exit.isSuccess(outcome.exit)).toBe(true);
+      expect(outcome.log).toEqual(["first:start", "first:end", "second:start", "second:end"]);
+      expect(outcome.history.map((message) => message.role)).toEqual([
+        "user",
+        "assistant",
+        "tool",
+        "assistant",
+      ]);
+      expect(outcome.usage).toEqual({ generations: 2, dispatches: 2 });
+      expect(server.requests).toHaveLength(2);
+      expect(server.requests[1]?.body.messages).toContainEqual({
+        role: "user",
+        content: [
+          {
+            type: "tool_result",
+            tool_use_id: "toolu-1",
+            content: "first:a",
+            is_error: false,
+            cache_control: null,
+          },
+          {
+            type: "tool_result",
+            tool_use_id: "toolu-2",
+            content: "second:b",
+            is_error: false,
+            cache_control: null,
+          },
+        ],
+      });
+    } finally {
+      await server.stop();
+    }
+  });
 });
 
 describe.each(bindings.filter((binding) => binding.name.startsWith("openai (")))(
@@ -3987,7 +4070,6 @@ describe.each(bindings)("Model redirects through $name", (binding) => {
     // SAFETY: a successfully listening TCP server returns AddressInfo.
     const targetUrl = `http://127.0.0.1:${(target.address() as AddressInfo).port}`;
     const requests: Upstream["requests"] = [];
-    const headers: Array<IncomingMessage["headers"]> = [];
     const other: Array<string> = [];
     const server = createServer((request, response) => {
       const path = new URL(request.url ?? "/", "http://localhost").pathname;
@@ -4003,7 +4085,6 @@ describe.each(bindings)("Model redirects through $name", (binding) => {
           return void response.writeHead(400).end();
         }
         requests.push({ path, body: {}, headers: request.headers });
-        headers.push(request.headers);
         response.writeHead(status, { location: `${targetUrl}${path}` }).end();
       });
     });
@@ -4022,7 +4103,7 @@ describe.each(bindings)("Model redirects through $name", (binding) => {
         await new Promise<void>((resolve) => target.close(() => resolve()));
       },
     };
-    return { upstream: upstreamLike, destination, headers };
+    return { upstream: upstreamLike, destination };
   };
   // Codex retries a retryable transport failure through its existing schedule: three sends of the
   // original request. The others send once.
@@ -4053,7 +4134,7 @@ describe.each(bindings)("Model redirects through $name", (binding) => {
   );
 
   it("keeps rejecting redirects under a caller RequestInit, whose other options still apply", async () => {
-    const { upstream: server, destination, headers } = await redirecting(307);
+    const { upstream: server, destination } = await redirecting(307);
     try {
       const outcome = await run(
         runTurn(await binding.model(server), { custom: true }).pipe(
@@ -4065,7 +4146,9 @@ describe.each(bindings)("Model redirects through $name", (binding) => {
       );
       expect(destination).toEqual([]);
       expect(server.requests.length).toBe(attempts);
-      expect(headers.every((header) => header["x-caller-option"] === "kept")).toBe(true);
+      expect(server.requests.every(({ headers }) => headers["x-caller-option"] === "kept")).toBe(
+        true,
+      );
       expect(Exit.isFailure(outcome.exit)).toBe(true);
       expect(outcome.log).toEqual([]);
     } finally {
@@ -4074,7 +4157,7 @@ describe.each(bindings)("Model redirects through $name", (binding) => {
   });
 
   it("keeps rejecting redirects under a RequestInit supplied only around the Step", async () => {
-    const { upstream: server, destination, headers } = await redirecting(308);
+    const { upstream: server, destination } = await redirecting(308);
     try {
       const model = await binding.model(server);
       const outcome = await run(
@@ -4103,7 +4186,9 @@ describe.each(bindings)("Model redirects through $name", (binding) => {
       );
       expect(destination).toEqual([]);
       expect(server.requests.length).toBe(attempts);
-      expect(headers.every((header) => header["x-caller-option"] === "per-request")).toBe(true);
+      expect(
+        server.requests.every(({ headers }) => headers["x-caller-option"] === "per-request"),
+      ).toBe(true);
       expect(Exit.isFailure(outcome)).toBe(true);
     } finally {
       await server.stop();
