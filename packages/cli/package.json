@@ -37,10 +37,11 @@
     "check:types": "tsc --noEmit -p tsconfig.json",
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",
-    "test": "vitest run --testTimeout 15000"
+    "test": "vitest run --testTimeout 15000 --exclude test/terminal/terminal.test.ts && bun test --timeout 15000 ./test/terminal/terminal.test.ts && bun test --timeout 30000 ./test/terminal.pty.ts"
   },
   "dependencies": {
     "@effect/platform-bun": "catalog:",
+    "@opentui/core": "0.9.7",
     "bun": "1.4.5"
   },
   "devDependencies": {
