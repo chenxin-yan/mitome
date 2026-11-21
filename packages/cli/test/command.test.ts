@@ -122,6 +122,7 @@ describe("mitome command", () => {
       const help = yield* cli(["--help"]);
       expect(Exit.isSuccess(help.exit)).toBe(true);
       for (const name of ["run", "providers", "auth"]) expect(help.logs).toContain(name);
+      expect(help.logs).toContain("With no subcommand, open the terminal");
       // The launcher's, not the terminal's.
       expect(help.logs).not.toContain("init");
       expect(help.logs).not.toContain("--config");
@@ -137,6 +138,45 @@ describe("mitome command", () => {
       const result = yield* cli(["--unknown"]);
       expect(Exit.isFailure(result.exit)).toBe(true);
       expect(result.errors).toContain("ERROR");
+      expect(yield* events).toEqual([]);
+    }),
+  );
+});
+
+describe("bare mitome", () => {
+  it.effect("needs a terminal on stdin and stdout and loads nothing otherwise", () =>
+    Effect.gen(function* () {
+      for (const ends of [
+        { terminal: false, stdoutTerminal: true },
+        { terminal: true, stdoutTerminal: false },
+      ]) {
+        const result = yield* cli([], ends);
+        expect(Exit.isFailure(result.exit)).toBe(true);
+        expect(result.errors).toContain(
+          "The terminal needs a terminal on standard input and output; use run otherwise.",
+        );
+        expect(result.stdout).toBe("");
+      }
+      expect(yield* events).toEqual([]);
+    }),
+  );
+
+  it.effect("has no tui subcommand", () =>
+    Effect.gen(function* () {
+      const result = yield* cli(["tui"]);
+      expect(Exit.isFailure(result.exit)).toBe(true);
+      expect(result.errors).toContain("tui");
+      expect(yield* events).toEqual([]);
+    }),
+  );
+
+  it.effect("has no attachment or initial-input options", () =>
+    Effect.gen(function* () {
+      for (const args of [["--attach", "http://localhost"], ["hello"], ["--config", "."]]) {
+        const result = yield* cli(args);
+        expect(Exit.isFailure(result.exit)).toBe(true);
+        expect(result.errors).toContain("ERROR");
+      }
       expect(yield* events).toEqual([]);
     }),
   );

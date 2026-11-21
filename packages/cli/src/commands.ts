@@ -1,4 +1,4 @@
-import { Interaction, type Mitome, Provider } from "@mitome/core";
+import { Interaction, type Mitome, Provider, Transcripts } from "@mitome/core";
 import type { Agent } from "@mitome/core";
 import {
   Cause,
@@ -16,7 +16,10 @@ import {
 import { Argument, CliError, Command, Flag, Prompt } from "effect/cli";
 import cliPackage from "../package.json" with { type: "json" };
 import { describe, runtimeError, userError } from "./errors.js";
-import { shell, shellCommand } from "./shell.js";
+import { shell, shellCommand, shellQuote } from "./shell.js";
+// makeApprovals allocates the terminal Host's own channel; it needs no service to provide.
+// oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports
+import { makeApprovals } from "./terminal/approvals.js";
 
 /** The largest delay a platform timer accepts. */
 const maxGrace = 2_147_483_647;
@@ -220,9 +223,9 @@ const startedAs = process.env.MITOME_COMMAND ?? shellCommand(["bun", process.arg
 const signInCommand = (id: string) => `${startedAs} auth login ${id}`;
 
 /**
- * The terminal Host's command line for one Configuration: `run`, `providers` and
- * `auth status|login|logout`. It reads its arguments from `args` and needs the platform's
- * services; `terminal` runs it as a program.
+ * The terminal's command line for one Configuration: with no subcommand the terminal itself;
+ * `run`, `providers` and `auth status|login|logout`. It reads its arguments from `args` and needs
+ * the platform's services; `terminal` runs it as a program.
  */
 export const terminalCli = <
   Providers extends ReadonlyArray<Provider.AnyProvider>,
@@ -296,15 +299,16 @@ export const terminalCli = <
 
   /**
    * Allocates the one Session the command keeps, in a new conversation under `here`, the
-   * directory the command started in, or in the one `--continue` selects.
+   * directory the command started in, or in the one `--continue` selects. `conversation` names it
+   * for a person when the Configuration keeps history, saying what was continued.
    */
-  const openSession = (
+  const openSession = Effect.fnUntraced(function* (
     instance: Mitome.Instance<Input, A, E, ROut, ES>,
     selection: ExecutionOptions,
     here: string,
-  ) => {
+  ) {
     const id = Option.getOrUndefined(selection.continue);
-    return instance
+    const session = yield* instance
       .session({
         transcript:
           id === undefined ? { create: here } : id === "" ? { latest: here } : { open: id },
@@ -325,7 +329,14 @@ export const terminalCli = <
         ),
         failingWith(""),
       );
-  };
+    if (id === undefined) {
+      const kept = yield* instance
+        .provide(Effect.map(Transcripts, Predicate.isNotUndefined))
+        .pipe(failingWith(""));
+      return { session, conversation: kept ? `Conversation ${session.transcript}.` : undefined };
+    }
+    return { session, conversation: `Continued conversation ${session.transcript}.` };
+  });
 
   const render = (instance: Mitome.Instance<Input, A, E, ROut, ES>, result: A) =>
     instance
@@ -348,15 +359,70 @@ export const terminalCli = <
         const input = yield* instance
           .provide(configuration.text.parse(text))
           .pipe(failingWith("Could not parse the input: "));
-        const session = yield* openSession(instance, selection, here);
+        const { session, conversation } = yield* openSession(instance, selection, here);
         // Only what was continued: a new conversation would add a line to every run's stderr.
-        if (Option.isSome(selection.continue)) {
-          yield* Console.error(`Continued conversation ${session.transcript}.`);
+        if (Option.isSome(selection.continue) && conversation !== undefined) {
+          yield* Console.error(conversation);
         }
         const result = yield* session
           .run(input)
           .pipe(Effect.mapError(withSignIn(selection)), failingWith("The Agent failed: "));
         yield* writeResult(yield* render(instance, result));
+      }),
+    );
+
+  /**
+   * Interactive execution over one acquired Configuration and one retained Session, until the user
+   * closes the terminal. It needs a terminal on stdin and stdout, checked before anything is
+   * acquired; OpenTUI is imported only then. The terminal answers each Turn's Approvals. It is
+   * restored before shutdown begins, and closing exits like SIGINT, with shutdown bounded by the
+   * grace.
+   */
+  const openTerminal = (selection: ExecutionOptions) =>
+    withGrace(selection.grace, (onShutdown) =>
+      Effect.gen(function* () {
+        const stdio = yield* Stdio.Stdio;
+        if (!(yield* stdio.stdinIsTerminal) || !(yield* stdio.stdoutIsTerminal)) {
+          return yield* userError(
+            "The terminal needs a terminal on standard input and output; use run otherwise.",
+          );
+        }
+        const here = process.cwd();
+        const instance = yield* acquire(selection, onShutdown);
+        const { session, conversation } = yield* openSession(instance, selection, here);
+        const approvals = yield* makeApprovals;
+        const { runTerminal } = yield* Effect.promise(() => import("./terminal/terminal.js"));
+        yield* runTerminal({
+          parseInput: (text) => instance.provide(configuration.text.parse(text)),
+          run: (input) =>
+            approvals
+              .provideApprover(session.run(input))
+              .pipe(Effect.mapError(withSignIn(selection))),
+          renderResult: (result) => instance.provide(configuration.text.render(result)),
+          history: session.history,
+          turns: session.turns,
+          approvals,
+          conversation,
+        }).pipe(
+          failingWith("The terminal failed: "),
+          // However it closed, a signal included, the terminal is restored by now and no longer
+          // shows the id, and the Session is still open. An empty conversation has nothing to
+          // continue.
+          Effect.ensuring(
+            session.position.pipe(
+              Effect.flatMap((position) =>
+                conversation === undefined || position === undefined
+                  ? Effect.void
+                  : Console.error(
+                      `Conversation ${session.transcript} is kept; continue it with ${startedAs} ${shellQuote(`--continue=${session.transcript}`, shell)}`,
+                    ),
+              ),
+              Effect.ignore,
+            ),
+          ),
+        );
+        // The user closed the terminal: end like SIGINT, exiting 130 once shutdown settles.
+        return yield* Effect.interrupt;
       }),
     );
 
@@ -578,8 +644,13 @@ export const terminalCli = <
     ]),
   );
 
-  const command = Command.make("mitome").pipe(
-    Command.withDescription("Run the Agent once and manage its Providers' sign-ins"),
+  const command = Command.make("mitome", executionFlags, openTerminal).pipe(
+    Command.withDescription(
+      "Open the Agent in the terminal; subcommands run it once and manage its Providers' sign-ins",
+    ),
+    Command.withExamples([
+      { command: "mitome", description: "With no subcommand, open the terminal" },
+    ]),
     Command.withSubcommands([run, providers, auth]),
   );
 
