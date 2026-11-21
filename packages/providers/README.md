@@ -2,7 +2,7 @@
 
 Current first-party Provider subpaths: `@mitome/providers/anthropic`, `@mitome/providers/openai`, `@mitome/providers/openai-compatible`, and `@mitome/providers/openai-codex`. There is no root import. Codex uses an unofficial ChatGPT endpoint and remains best-effort.
 
-Each factory returns a `@mitome/core` Provider to list in `Mitome.make({ providers })`; see the [applications guide](https://mitome.sh/docs/applications). Every option only configures and has a default. Each method to authenticate is one option with the same name on every Provider:
+Each factory returns a `@mitome/core` Provider to list in a Configuration, for example `Mitome.make({ agent, providers: [openai()], model: "openai/gpt-5.6" })`; see [Agents and Configurations](https://mitome.sh/docs/agents#credentials). Every option only configures and has a default. Each method to authenticate is one option with the same name on every Provider:
 
 ```ts
 openai({ apiKey: { env: "WORK_OPENAI_KEY" } });
