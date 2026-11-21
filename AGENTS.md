@@ -12,6 +12,18 @@ Use the canonical `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-hu
 
 Use the single-context layout with root `CONTEXT.md` and `docs/adr/`. See `docs/agents/domain.md`.
 
+### Packaging
+
+New library code goes in `@mitome/core`: in the root entry if it passes the three tests, otherwise as a subpath. A separate package is for an outside dependency most users do not need. Read `docs/adr/0061-ship-one-package-and-gate-what-enters-its-core.md` before adding a package, a subpath or a root export.
+
+### Lint
+
+Satisfy a lint rule with better code, or with one `oxlint-disable-next-line <rule> -- <reason>` that names the boundary, never by writing the same thing another way (`typeof Schema.Unknown.Type` for `unknown`). A value from outside is decoded with an Effect Schema where it enters; where `unknown` is the honest type, write `unknown`.
+
+### Types
+
+Mitome assumes its users write TypeScript. What a parameter's static type guarantees is not checked again at run time: no "is this a function" or "was this made by us" check, no unknown-key check on a typed options record, no schema decode of typed options, and no defensive copy or freeze of an argument. Check at run time only what a type cannot express (a string pattern, a number range, duplicate names across a list) and what crosses a real boundary (a Model's reply, a Tool's result, a file, the network, a person's input, a module loaded with `import()`). Where a check exists only because a type is loose, tighten the type and delete the check. Remove a type assertion by giving the value a type that carries the fact; one that has to stay says why in a `SAFETY:` comment.
+
 <!-- effect-solutions:start -->
 
 ## Effect Best Practices
