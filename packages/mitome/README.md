@@ -32,6 +32,6 @@ export const answer = Effect.scoped(
 );
 ```
 
-`Mitome.make({ agent, providers, model })` names an Agent with the Providers and Model it runs with; a Host is a function given that Configuration. The Configuration also reports its Providers' `credentials` and signs in and out with `signIn` and `signOut`, talking to the person through the `Interaction` service a Host supplies. No Host ships yet.
+`Mitome.make({ agent, providers, model })` names an Agent with the Providers and Model it runs with; a Host is a function given that Configuration, such as `run(config)` from `@mitome/cli`, mounted on the command line with `cli(config, { run: run(config) })`. The Configuration also reports its Providers' `credentials` and signs in and out with `signIn` and `signOut`, talking to the person through the `Interaction` service a Host supplies.
 
-See the [library plan](https://github.com/chenxin-yan/mitome/blob/main/docs/plans/effect-native-library.md). Hosts and durable storage are not implemented yet.
+See [Agents and Configurations](https://mitome.sh/docs/agents). Streaming and durable storage are not implemented yet.
