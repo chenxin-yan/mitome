@@ -53,6 +53,10 @@
     "check:types": {
       "dependsOn": ["^build", "//#hints:generate"],
       "outputs": []
+    },
+    "@mitome/cli#check:types": {
+      "dependsOn": ["^build", "build", "//#hints:generate"],
+      "outputs": []
     }
   }
 }
