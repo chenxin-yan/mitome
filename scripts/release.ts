@@ -27,7 +27,7 @@ export type ReleasePackage = {
 };
 
 export function releasePackages(directory = root): ReleasePackage[] {
-  const directories = ["mitome", "providers", "cli"];
+  const directories = ["mitome", "providers", "create-mitome", "cli"];
   const manifests = directories.map((name): PackageManifest & { directory: string } => {
     const path = join(directory, "packages", name);
     return { ...JSON.parse(readFileSync(join(path, "package.json"), "utf8")), directory: path };
