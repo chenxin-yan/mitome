@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // The `mitome` launcher: it runs one program file with Bun and forwards the arguments, signals and
 // exit status. The program is `--config <directory or file>`, a directory meaning its `index.ts`,
-// or else `index.ts` in the config directory; the current directory is never searched. With
-// `BUN_BE_BUN=1` it is Bun itself.
+// or else `index.ts` in the config directory; the current directory is never searched. `mitome
+// init` runs the CLI's own init, which needs no program. With `BUN_BE_BUN=1` it is Bun itself.
 import { spawn } from "node:child_process";
 import { statSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -59,6 +59,8 @@ let command;
 let started = [];
 if (process.env.BUN_BE_BUN === "1") {
   command = args;
+} else if (args[0] === "init") {
+  command = [...runtime, fileURLToPath(import.meta.resolve("@mitome/cli/init")), ...args.slice(1)];
 } else {
   const end = args.includes("--") ? args.indexOf("--") : args.length;
   const at = args.findIndex(
@@ -90,7 +92,9 @@ if (process.env.BUN_BE_BUN === "1") {
   }
   const stats = statSync(entry, { throwIfNoEntry: false });
   if (stats === undefined) {
-    fail(`No Configuration at ${entry}. Select one with --config <path>.`);
+    fail(
+      `No Configuration at ${entry}. Create the default one with mitome init, or select another with --config <path>.`,
+    );
   }
   if (!stats.isFile()) {
     fail(
