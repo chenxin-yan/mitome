@@ -10,6 +10,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import cliPackage from "../package.json" with { type: "json" };
+import { installLike } from "./support/installed.ts";
 import { launcher, realNode } from "./support/launcher.ts";
 
 const fixture = fileURLToPath(new URL("fixtures/config", import.meta.url));
@@ -307,5 +308,91 @@ describe("mitome", () => {
     expect(elapsed).toBeGreaterThanOrEqual(250);
     expect(elapsed).toBeLessThan(5_000);
     expect(await events()).not.toContain("infra:release");
+  });
+});
+
+describe("mitome init", () => {
+  test("writes a default Configuration whose program runs without --config", async () => {
+    // MITOME_HOME starts missing, beside a node_modules that stands in for the install, so the
+    // written program resolves its packages.
+    const root = join(directory, "init-accepted");
+    const home = join(root, "home");
+    await mkdir(root);
+    await installLike(root);
+    const env = { MITOME_HOME: home };
+    const init = await start(
+      ["init", "--provider", "openai", "--model", "gpt-5.6", "--no-install"],
+      "",
+      env,
+    ).result;
+    expect(init).toMatchObject({ code: 0, stderr: "" });
+    expect(init.stdout).toContain(`Wrote the default Configuration to ${home}.`);
+
+    const providers = await start(["providers"], "", env).result;
+    expect(providers).toMatchObject({ code: 0, stderr: "" });
+    expect(providers.stdout).toMatch(/^openai\n/);
+    expect(providers.stdout).toContain("default: openai/gpt-5.6\n");
+
+    // No credential: acquisition stops at the Provider before any request.
+    const run = await start(["run", "hi"], "", env).result;
+    expect(run).toMatchObject({ code: 1, stdout: "" });
+    expect(run.stderr).toContain("Could not start the Configuration: ");
+    expect(run.stderr).toContain("OPENAI_API_KEY");
+    await rm(root, { recursive: true });
+  });
+
+  test("prints its next steps as the wrapper that started it", async () => {
+    const root = join(directory, "init-wrapped");
+    const wrapped = (provider: string, model: string) =>
+      start(["init", "--provider", provider, "--model", model, "--no-install"], "", {
+        MITOME_HOME: join(root, provider),
+        MITOME_WRAPPER: "wrap --",
+      }).result;
+    const codex = await wrapped("openai-codex", "gpt-5.6");
+    expect(codex).toMatchObject({ code: 0, stderr: "" });
+    expect(codex.stdout).toContain("\n  wrap -- auth login openai-codex\n  wrap --\n");
+    await rm(root, { recursive: true });
+  });
+
+  test("acts as Bun's installer when BUN_BE_BUN=1 is set", async () => {
+    const scratch = join(directory, "install-scratch");
+    await mkdir(scratch);
+    await writeFile(join(scratch, "package.json"), '{ "name": "scratch", "private": true }\n');
+    const child = spawn(realNode(), [launcher, "install"], {
+      cwd: scratch,
+      env: { HOME: directory, PATH: "", BUN_BE_BUN: "1" },
+    });
+    const [stdout, code] = await Promise.all([
+      text(child.stdout),
+      new Promise<number | null>((resolve) => child.on("close", resolve)),
+    ]);
+    expect(code).toBe(0);
+    expect(stdout).toContain("bun install v");
+    await rm(scratch, { recursive: true });
+  });
+
+  test("keeps the written files and exits nonzero when its own install fails", async () => {
+    // A HOME whose global bunfig points the installer at a loopback port nothing listens on, with
+    // an empty cache of its own: the install fails without the network. `offline = true` is not
+    // enough, as some Bun versions still download with it.
+    const root = join(directory, "init-offline");
+    const home = join(root, "mitome");
+    await mkdir(join(root, "cache"), { recursive: true });
+    await writeFile(
+      join(root, ".bunfig.toml"),
+      `[install]\nregistry = "http://127.0.0.1:1/"\n\n[install.cache]\ndir = ${JSON.stringify(join(root, "cache"))}\n`,
+    );
+    const init = await start(
+      ["init", "--provider", "anthropic", "--model", "claude-sonnet-5"],
+      "",
+      { HOME: root, MITOME_HOME: home },
+    ).result;
+    expect(init.code).toBe(1);
+    expect(init.stderr).toContain(
+      `Wrote the default Configuration to ${home}, but its dependencies are not installed: `,
+    );
+    expect(init.stderr).toContain(`Install them by running this in ${home}: `);
+    expect(await readFile(join(home, "config.ts"), "utf8")).toContain("providers: [anthropic({");
+    await rm(root, { recursive: true });
   });
 });
