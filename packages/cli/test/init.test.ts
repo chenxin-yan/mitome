@@ -226,6 +226,10 @@ describe("mitome init", () => {
               `  ${liveInstallCommand}`,
               "Then:",
               `  ${signIn(choice, shell)}`,
+              // Anthropic takes an API key or a sign-in.
+              ...(choice.id === "anthropic"
+                ? ["  or sign in with OAuth instead: mitome auth login anthropic --method oauth"]
+                : []),
               "  mitome",
             ].join("\n"),
           );
@@ -732,7 +736,9 @@ describe("Configuration plans", () => {
     // The defaults that mean the same on every machine are written out, as the Providers have them.
     expect(
       configurationPlan({ provider: providerOf("anthropic"), model: "m" }).get("config.ts"),
-    ).toContain('providers: [anthropic({ apiKey: { env: "ANTHROPIC_API_KEY" } })],');
+    ).toContain(
+      'providers: [anthropic({ apiKey: { env: "ANTHROPIC_API_KEY" }, oauth: { profile: "mitome" } })],',
+    );
     expect(
       configurationPlan({ provider: providerOf("openai"), model: "m" }).get("config.ts"),
     ).toContain('providers: [openai({ apiKey: { env: "OPENAI_API_KEY" } })],');
@@ -741,6 +747,12 @@ describe("Configuration plans", () => {
       model: "claude-sonnet-5",
     }).get("README.md")!;
     expect(anthropicReadme).toContain('export ANTHROPIC_API_KEY="your key"');
+    expect(anthropicReadme).toContain(
+      "Or sign in with OAuth instead, to the `mitome` profile of Anthropic's CLI, `ant`; an API key that is found takes precedence:\n\n```sh\nmitome auth login anthropic --method oauth\n```",
+    );
+    expect(readme).not.toContain("Or sign in instead");
+    // `ant` keeps Anthropic's sign-in; Mitome's state directory and auth.json play no part in it.
+    expect(anthropicReadme).not.toContain("auth.json");
     expect(codexReadme).toContain("`codex login`");
   });
 

@@ -111,7 +111,10 @@ describe("application plans", () => {
     const codexReadme = plan("openai-codex", "m").get("README.md")!;
     expect(codexReadme).toContain("codex login");
     expect(codexReadme).not.toContain("OPENAI_API_KEY");
-    expect(plan("anthropic", "claude-sonnet-5").get("README.md")).toContain("`ANTHROPIC_API_KEY`");
+    // Anthropic takes an API key or reads the profile Anthropic's CLI signs in.
+    const anthropicReadme = plan("anthropic", "claude-sonnet-5").get("README.md")!;
+    expect(anthropicReadme).toContain("`ANTHROPIC_API_KEY`");
+    expect(anthropicReadme).toContain('npm install\nnpm start -- "roll a die"\n');
   });
 
   // The command is for POSIX shells, and the fake `codex` is a shell script.
@@ -307,7 +310,7 @@ describe("generated application", () => {
     new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve) => {
       const child = spawn(process.execPath, args, {
         cwd,
-        env: { HOME: cwd, MITOME_HOME: cwd, PATH: "" },
+        env: { HOME: cwd, MITOME_HOME: cwd, ANTHROPIC_CONFIG_DIR: cwd, PATH: "" },
       });
       let stdout = "";
       let stderr = "";
@@ -331,12 +334,13 @@ describe("generated application", () => {
   }, 60_000);
 
   test("every Provider variant's main.ts exits with the Provider's missing-credential message", async () => {
-    // Plain Node, as `npm start` runs it, with no credentials and an empty MITOME_HOME, so the
-    // Provider stops before any network request. stdin is a pipe, not a terminal.
+    // Plain Node, as `npm start` runs it, with no credentials and an empty MITOME_HOME, HOME and
+    // ANTHROPIC_CONFIG_DIR (so no Anthropic profile either), so the Provider stops before any
+    // network request. stdin is a pipe, not a terminal.
     const credentials = {
       openai: "OPENAI_API_KEY is not set.",
       "openai-codex": "Not signed in to ChatGPT.",
-      anthropic: "ANTHROPIC_API_KEY is not set.",
+      anthropic: 'No API key, and the Anthropic profile "mitome" is not signed in.',
     } as const;
     const root = await generated();
     for (const [id] of variants) {

@@ -33,7 +33,7 @@ export type ProviderChoice = {
 
 // The Providers' defaults that mean the same on every machine, written out so that a setting is
 // seen where it would be changed. A directory that depends on the machine is left to its default.
-const { openAiApiKeyEnv, anthropicApiKeyEnv, codexHome } = providerDefaults;
+const { openAiApiKeyEnv, anthropicApiKeyEnv, anthropicProfile, codexHome } = providerDefaults;
 
 /** The Providers offered, in prompt order; the first is the default. */
 export const providerChoices: ReadonlyArray<ProviderChoice> = [
@@ -56,8 +56,9 @@ export const providerChoices: ReadonlyArray<ProviderChoice> = [
     id: "anthropic",
     label: "Anthropic API",
     import: 'import { anthropic } from "@mitome/providers/anthropic";',
-    factory: `anthropic({ apiKey: { env: ${JSON.stringify(anthropicApiKeyEnv)} } })`,
+    factory: `anthropic({ apiKey: { env: ${JSON.stringify(anthropicApiKeyEnv)} }, oauth: { profile: ${JSON.stringify(anthropicProfile)} } })`,
     apiKey: { env: anthropicApiKeyEnv },
+    oauth: { where: `the \`${anthropicProfile}\` profile of Anthropic's CLI, \`ant\`` },
   },
 ];
 
