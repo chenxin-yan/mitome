@@ -6,7 +6,10 @@ The terminal Host and the `mitome` launcher.
 
 `mitome` runs one program with Bun, from the `bun` package: `--config` selects a directory (its `index.ts`) or a file, else `index.ts` in the config directory (`$MITOME_HOME`, else `$XDG_CONFIG_HOME/mitome`, by default `~/.config/mitome`). It never searches the current directory, and Bun reads no `bunfig.toml` or `.env` from it. Every other argument goes to the program, and signals and the exit status come back.
 
+`mitome init` writes the default Configuration into the config directory: `agent.ts` (an Agent with a `dice` Extension whose `roll` Tool needs Approval), `config.ts` (the Configuration), `index.ts` (the program), `package.json`, `tsconfig.json`, `.gitignore` and a README. It asks for the Provider (`openai`, `openai-codex` or `anthropic`) and one of its Models on a terminal, or takes `--provider` and `--model`, and refuses a config directory that is not empty. It then installs the dependencies there with Bun (`BUN_BE_BUN=1 mitome install`), unless `--no-install` is given.
+
 ```text
+mitome init [--provider <id>] [--model <id>] [--no-install]
 mitome [--config <path>] [--provider <id>] [--model <provider/model>] [--grace <duration>] [--continue[=<id>]]
 mitome [--config <path>] run [--provider <id>] [--model <provider/model>] [--grace <duration>] [--continue[=<id>]] [input]
 mitome [--config <path>] providers

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as BunServices from "@effect/platform-bun/BunServices";
@@ -26,6 +26,7 @@ import { terminalCli } from "../src/commands.ts";
 import { config as dualConfig } from "./fixtures/dual.ts";
 import { config } from "./fixtures/config/config.ts";
 import { config as history } from "./fixtures/history/config.ts";
+import { config as providersConfig } from "./fixtures/providers.ts";
 
 const directory = await mkdtemp(join(tmpdir(), "mitome-cli-"));
 const log = join(directory, "events.log");
@@ -577,5 +578,111 @@ describe("mitome providers and auth", () => {
       yield* Fiber.interrupt(login);
       expect(yield* events).toEqual(["auth:login", "auth:interrupted"]);
     }),
+  );
+
+  // The fake `codex` is a POSIX shell script; Windows cannot run it, so this test is skipped there.
+  it.effect.skipIf(process.platform === "win32")(
+    "asks for the Provider, then its method, and signs in to Codex by a device code in Mitome's Codex home",
+    () =>
+      Effect.gen(function* () {
+        const bin = join(directory, "codex-bin");
+        const home = join(process.env.MITOME_HOME ?? "", "codex");
+        yield* Effect.promise(async () => {
+          await mkdir(bin, { recursive: true });
+          // Records its home and arguments; signing in writes a sign-in as `codex login` does.
+          const signedIn = JSON.stringify({
+            tokens: { access_token: "a", refresh_token: "r", account_id: "acc" },
+          });
+          await writeFile(
+            join(bin, "codex"),
+            `#!/bin/sh\necho "codex:$CODEX_HOME|$*" >> "$MITOME_FIXTURE_LOG"\n[ "$1" = login ] && printf '%s' '${signedIn}' > "$CODEX_HOME/auth.json"\nexit 0\n`,
+            { mode: 0o755 },
+          );
+        });
+        const variables = ["PATH", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"] as const;
+        const saved = variables.map((name) => process.env[name]);
+        const restore = Effect.sync(() =>
+          variables.forEach((name, index) => {
+            const value = saved[index];
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+          }),
+        );
+        const run = terminalCli(providersConfig);
+        const onTerminal = { terminal: true, stdoutTerminal: true, run } as const;
+        const results = yield* Effect.gen(function* () {
+          // Nothing here may reach the person's own `codex` or keys.
+          process.env.PATH = bin;
+          process.env.ANTHROPIC_API_KEY = "secret-value";
+          delete process.env.OPENAI_API_KEY;
+          return {
+            // The second Provider, then its second method.
+            menus: yield* cli(["auth", "login"], {
+              ...onTerminal,
+              keys: ["down", "enter", "down", "enter"],
+            }),
+            status: yield* cli(["auth", "status", "openai-codex"], { run }),
+            // Signing out of what the device code got is `oauth`'s, so nothing is asked.
+            logout: yield* cli(["auth", "logout", "openai-codex"], onTerminal),
+            logoutMenu: yield* cli(["auth", "logout"], { ...onTerminal, keys: ["down", "enter"] }),
+            named: yield* cli(["auth", "login", "openai-codex"], {
+              ...onTerminal,
+              keys: ["enter"],
+            }),
+            onlyKey: yield* cli(["auth", "login", "openai"], { ...onTerminal, keys: ["enter"] }),
+            onlyDevice: yield* cli(["auth", "login", "--method", "device"], onTerminal),
+            flag: yield* cli(["auth", "login", "openai-codex", "--method", "device"], { run }),
+            unnamed: yield* cli(["auth", "login", "--method", "device"], { run }),
+            open: yield* cli(["auth", "login", "openai-codex"], { run }),
+          };
+        }).pipe(Effect.ensuring(restore));
+
+        expect(Exit.isSuccess(results.menus.exit)).toBe(true);
+        for (const shown of [
+          "Sign in to",
+          "openai",
+          "openai-codex",
+          "anthropic (ready)",
+          "ChatGPT, in the browser",
+          "ChatGPT, with a device code",
+        ]) {
+          expect(results.menus.displayed).toContain(shown);
+        }
+        expect(results.status.logs).toBe(
+          `openai-codex   ready    oauth   ${join(home, "auth.json")}`,
+        );
+        expect(Exit.isSuccess(results.logout.exit)).toBe(true);
+        expect(results.logout.displayed).toBe("");
+        expect(results.logoutMenu.displayed).toContain("Sign out of");
+        expect(results.logoutMenu.displayed).not.toContain("device");
+        // Named, the Provider is not asked for; its methods are.
+        expect(results.named.displayed).not.toContain("Sign in to");
+        expect(results.named.displayed).toContain("ChatGPT, with a device code");
+        expect(results.named.logs).toContain("device method");
+        // One method: straight to its question.
+        expect(results.onlyKey.displayed).toContain("OPENAI_API_KEY");
+        expect(results.onlyKey.displayed).not.toContain("API key");
+        // Only Codex has the device method, and --method names it.
+        expect(Exit.isSuccess(results.onlyDevice.exit)).toBe(true);
+        expect(results.onlyDevice.displayed).toBe("");
+        expect(Exit.isSuccess(results.flag.exit)).toBe(true);
+        expect(results.unnamed.errors).toContain(
+          "Name a Provider: openai, openai-codex, anthropic",
+        );
+        expect(results.open.errors).toContain(
+          "openai-codex: add --method oauth or --method device",
+        );
+        const login = (args: string) =>
+          `codex:${home}|login ${args}-c cli_auth_credentials_store="file"`;
+        const logout = `codex:${home}|logout -c cli_auth_credentials_store="file"`;
+        expect(yield* events).toEqual([
+          login("--device-auth "),
+          logout,
+          logout,
+          login(""),
+          login("--device-auth "),
+          login("--device-auth "),
+        ]);
+      }),
   );
 });
