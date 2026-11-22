@@ -1,0 +1,5 @@
+---
+"create-mitome": minor
+---
+
+`create-mitome` scaffolds an application that embeds an Agent as a library. `src/agent.ts` exports an Agent made with `Agent.make`, using a `dice` Extension with a `roll` Tool; `src/main.ts` gives it the chosen Provider's Model, opens a Session, runs one Turn from the command-line text and prints the result. It provides no `Approver`, so a Tool Call that needs Approval is denied and the Model is told. The project runs under plain Node (`npm start`) and type-checks with `npm run check`. Generated projects depend on `@mitome/core`, Anthropic is offered next to OpenAI and OpenAI Codex, and the README says how to authenticate: the API key's environment variable, or for Codex, one command that creates the Codex home the Provider reads, private to the user and wherever `MITOME_HOME` or `XDG_STATE_HOME` puts it, and runs OpenAI's `codex login` into it. `create-mitome/template` exports the Provider choices, Model hints, Model id validation, pinned dependency versions and example Agent that `mitome init` shares.
