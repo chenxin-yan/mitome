@@ -170,7 +170,7 @@ const apiKeySignIn = (name: string): Provider.SignInMethod => ({
  * The fetch HttpClient for Model requests: it never follows a redirect, so a Model request, with
  * its key and the conversation, is never sent on to another host.
  */
-const modelHttpClient = Layer.effect(
+export const modelHttpClient = Layer.effect(
   HttpClient.HttpClient,
   Effect.flatMap(HttpClient.HttpClient, rejectingModelRedirects),
 ).pipe(Layer.provide(FetchHttpClient.layer));
