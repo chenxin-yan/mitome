@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
+const devHome = join(root, ".dev-home");
 
 const child = Bun.spawn(
   [
@@ -15,7 +16,9 @@ const child = Bun.spawn(
   {
     env: {
       ...process.env,
-      MITOME_HOME: join(root, ".dev-home"),
+      MITOME_HOME: devHome,
+      // The Anthropic sign-in lives in Anthropic's config directory, not in MITOME_HOME.
+      ANTHROPIC_CONFIG_DIR: join(devHome, "anthropic"),
       // A command it prints runs this wrapper again, against the same state.
       MITOME_WRAPPER: "bun run dev:cli",
     },
