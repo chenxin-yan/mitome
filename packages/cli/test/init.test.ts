@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import {
   chmod,
   lstat,
@@ -44,7 +44,7 @@ import {
   providerChoices,
 } from "create-mitome/template";
 import cliPackage from "../package.json" with { type: "json" };
-import rootPackage from "../../../package.json" with { type: "json" };
+
 import { Installer, type InstallerService } from "../src/init.ts";
 import { runInit } from "../src/init-program.ts";
 import { installLike } from "./support/installed.ts";
@@ -60,6 +60,9 @@ import {
 } from "../src/template.ts";
 
 const packageDirectory = join(import.meta.dirname, "..");
+const catalogEffect = /^ {2}effect: ["']?([^"'\s]+)["']?$/m.exec(
+  readFileSync(join(packageDirectory, "../../pnpm-workspace.yaml"), "utf8"),
+)?.[1];
 const directory = await mkdtemp(join(tmpdir(), "mitome-init-"));
 afterAll(() => rm(directory, { recursive: true, force: true }));
 
@@ -706,9 +709,9 @@ describe("Configuration plans", () => {
       dependencies: {
         "@mitome/core": cliPackage.version,
         "@mitome/providers": cliPackage.version,
-        effect: rootPackage.workspaces.catalog.effect,
+        effect: catalogEffect,
         "@mitome/cli": cliPackage.version,
-        "@effect/platform-bun": rootPackage.workspaces.catalog.effect,
+        "@effect/platform-bun": catalogEffect,
       },
     });
     expect(plan.get(".gitignore")).toContain(gitignoreSource);
