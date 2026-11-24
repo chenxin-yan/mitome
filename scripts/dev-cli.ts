@@ -20,7 +20,7 @@ const child = Bun.spawn(
       // The Anthropic sign-in lives in Anthropic's config directory, not in MITOME_HOME.
       ANTHROPIC_CONFIG_DIR: join(devHome, "anthropic"),
       // A command it prints runs this wrapper again, against the same state.
-      MITOME_WRAPPER: "bun run dev:cli",
+      MITOME_WRAPPER: "pnpm run dev:cli",
     },
     stdin: "inherit",
     stdout: "inherit",
