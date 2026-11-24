@@ -1,7 +1,7 @@
 import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { afterAll, describe, expect, test } from "vitest";
+import { afterAll, describe, expect, test } from "vite-plus/test";
 import { Effect } from "effect";
 import { AbsolutePath, Interaction } from "@mitome/core";
 import { loadCredential as loadCredentialEffect } from "../../src/openai-codex/credential-store.js";
