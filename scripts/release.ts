@@ -131,8 +131,8 @@ if (import.meta.main) {
       for (const pkg of packages) {
         cpSync(join(root, "LICENSE"), join(pkg.directory, "LICENSE"));
         run(
-          "bun",
-          ["pm", "pack", "--filename", join(directory, pkg.archive), "--ignore-scripts"],
+          "pnpm",
+          ["pack", "--out", join(directory, pkg.archive), "--ignore-scripts"],
           pkg.directory,
         );
       }
