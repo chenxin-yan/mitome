@@ -2,6 +2,7 @@ packages:
   - apps/*
   - packages/*
   - scripts
+  - dev/agent
 
 catalog:
   typescript: 7.0.2
