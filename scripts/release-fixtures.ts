@@ -1,6 +1,7 @@
 import { cp, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { Schema } from "effect";
 import { catalogVersions, knownModelIds } from "../packages/create-mitome/src/model-hints.ts";
 import { checkArchives, type ReleasePackage, releasePackages } from "./release.ts";
 
@@ -38,18 +39,18 @@ try {
       // The root LICENSE is the single source; tarballs need a per-package copy.
       await cp(join(rootDirectory, "LICENSE"), join(pkg.directory, "LICENSE"));
       await run(
-        [process.execPath, "pm", "pack", "--destination", archivesDirectory, "--ignore-scripts"],
+        ["pnpm", "pack", "--pack-destination", archivesDirectory, "--ignore-scripts"],
         pkg.directory,
       );
     }
   }
   for (const pkg of packages) {
     const archive = archiveFor(pkg);
-    await run([process.execPath, "x", "publint", "--strict", archive]);
+    await run(["pnpm", "exec", "publint", "--strict", archive]);
     if (pkg !== cli) {
       await run([
-        process.execPath,
-        "x",
+        "pnpm",
+        "exec",
         "attw",
         "--profile",
         "esm-only",
@@ -61,8 +62,10 @@ try {
     }
   }
 
-  const catalog = (await Bun.file(join(rootDirectory, "package.json")).json()).workspaces.catalog;
-  const effectVersion: string = catalog.effect;
+  const workspace = await Bun.file(join(rootDirectory, "pnpm-workspace.yaml")).text();
+  const effectVersion = Schema.decodeUnknownSync(
+    Schema.Struct({ catalog: Schema.Struct({ effect: Schema.String }) }),
+  )(Bun.YAML.parse(workspace)).catalog.effect;
   const nodeTypesVersion = catalogVersions["@types/node"];
   const installedEffectManifest = Bun.resolveSync("effect/package.json", rootDirectory);
   const installedEffectVersion: string = (await Bun.file(installedEffectManifest).json()).version;
@@ -90,8 +93,16 @@ try {
     recursive: true,
     dereference: true,
   });
+  // Silent: Effect's file listing runs to thousands of lines; a failure is still reported.
   await run(
-    [process.execPath, "pm", "pack", "--destination", dirname(effectDirectory), "--ignore-scripts"],
+    [
+      "pnpm",
+      "--silent",
+      "pack",
+      "--pack-destination",
+      dirname(effectDirectory),
+      "--ignore-scripts",
+    ],
     effectDirectory,
   );
   // Bun's own executable, an optional dependency of the CLI's `bun`, is needed only to run
@@ -189,7 +200,7 @@ if (typeof cli !== "function" || typeof run !== "function") throw new Error("@mi
   );
   // Typechecking the consumer against the packed declarations is the leak gate:
   // it fails if any published .d.ts references types the tarballs cannot resolve.
-  await run([process.execPath, "x", "tsc", "-p", join(consumerDirectory, "tsconfig.json")]);
+  await run(["pnpm", "exec", "tsc", "-p", join(consumerDirectory, "tsconfig.json")]);
   await run([process.execPath, "smoke.ts"], consumerDirectory);
   // The command line resolves inside the packed CLI package, not to a copy elsewhere.
   if (
@@ -228,7 +239,7 @@ if (typeof cli !== "function" || typeof run !== "function") throw new Error("@mi
     throw new Error("create-mitome did not select the chosen OpenAI Model.");
   }
   await symlink(nodeModules, join(createdDirectory, "node_modules"), "dir");
-  await run([process.execPath, "x", "tsc", "-p", join(createdDirectory, "tsconfig.json")]);
+  await run(["pnpm", "exec", "tsc", "-p", join(createdDirectory, "tsconfig.json")]);
   if (suppliedArchives) {
     // The CLI as npm installs it, with Bun from its `bun` dependency: the launcher runs `mitome
     // init`, a program of the CLI's own, which writes the default Configuration.
