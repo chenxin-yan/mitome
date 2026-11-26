@@ -12,6 +12,7 @@ const docsOutput = [
 const testPackages = [
   "@mitome/core",
   "@mitome/providers",
+  "@mitome/transcripts",
   "create-mitome",
   "@mitome/cli",
   "@mitome/scripts",
@@ -158,7 +159,7 @@ export default defineConfig({
         },
       },
       {
-        files: ["packages/providers/src/**", "packages/cli/src/**"],
+        files: ["packages/providers/src/**", "packages/transcripts/src/**", "packages/cli/src/**"],
         rules: {
           "eslint/no-restricted-imports": [
             "error",
@@ -175,8 +176,11 @@ export default defineConfig({
         },
       },
       {
-        // The one file that binds the Providers' services to Node (ADR-0065).
-        files: ["packages/providers/src/shared/platform.ts"],
+        // The files that bind the Providers' and the Transcripts' services to Node (ADR-0065).
+        files: [
+          "packages/providers/src/shared/platform.ts",
+          "packages/transcripts/src/platform.ts",
+        ],
         rules: {
           "eslint/no-restricted-imports": "off",
         },
