@@ -55,6 +55,7 @@
     "@mitome/config": "workspace:*",
     "@mitome/providers": "workspace:*",
     "@mitome/sdk": "workspace:*",
+    "@mitome/transcripts": "workspace:*",
     "@types/bun": "catalog:",
     "effect": "catalog:",
     "typescript": "catalog:",
