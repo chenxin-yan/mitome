@@ -20,11 +20,14 @@ import {
 } from "effect";
 import { TestConsole } from "effect/testing";
 import { CliOutput } from "effect/cli";
+import { terminal, type TerminalOptions } from "@mitome/cli";
 import cliPackage from "../package.json" with { type: "json" };
 import { terminalCli } from "../src/commands.ts";
 import { config as anthropicConfig, work as anthropicWork } from "./fixtures/anthropic/config.ts";
+import { config as clashing } from "./fixtures/clash.ts";
 import { config as dualConfig } from "./fixtures/dual.ts";
 import { config } from "./fixtures/config/config.ts";
+import { keys } from "./fixtures/config/keys.ts";
 import { config as history } from "./fixtures/history/config.ts";
 import { config as providersConfig } from "./fixtures/providers.ts";
 
@@ -49,7 +52,7 @@ const events = Effect.promise(async () =>
 );
 
 /** The fixture Configuration's command line, and others' as a test chooses. */
-const fixture = terminalCli(config);
+const fixture = terminalCli(config, keys);
 
 /** Runs a terminal command line in-process with scripted standard I/O. */
 const cli = (
@@ -184,6 +187,56 @@ describe("bare mitome", () => {
   );
 });
 
+describe("bare mitome refuses to open the terminal", () => {
+  const opened = (options: TerminalOptions, run = terminalCli(config, options)) =>
+    cli([], { terminal: true, stdoutTerminal: true, run });
+
+  it.effect("without a key that sends the input, before acquiring anything", () =>
+    Effect.gen(function* () {
+      const result = yield* opened({
+        keys: { "ctrl+j": terminal.newline, "ctrl+d": "/quit" },
+      });
+      expect(Exit.isFailure(result.exit)).toBe(true);
+      expect(result.errors).toContain(
+        "No key sends the input: bind one to terminal.submit in the terminal's keys, for example:\n  enter: terminal.submit,",
+      );
+      expect(yield* events).toEqual([]);
+    }),
+  );
+
+  it.effect("with a key it keeps for itself, naming it", () =>
+    Effect.gen(function* () {
+      const result = yield* opened({ keys: { enter: terminal.submit, tab: terminal.newline } });
+      expect(Exit.isFailure(result.exit)).toBe(true);
+      expect(result.errors).toContain(
+        'Key "tab" cannot be bound: it always moves between an Approval and the input.',
+      );
+    }),
+  );
+
+  it.effect("with a key not written in the one notation", () =>
+    Effect.gen(function* () {
+      for (const key of ["Ctrl+d", "ctrl-d", "shift+ctrl+d", "ctrl+/", "f13", " enter"]) {
+        const result = yield* opened({ keys: { enter: terminal.submit, [key]: "/quit" } });
+        expect(Exit.isFailure(result.exit)).toBe(true);
+        expect(result.errors).toContain(`Key "${key}" must be written in lowercase`);
+      }
+      expect(yield* events).toEqual([]);
+    }),
+  );
+
+  it.effect("when an Extension names a Command the terminal names itself", () =>
+    Effect.gen(function* () {
+      const result = yield* opened(keys, terminalCli(clashing, keys));
+      expect(Exit.isFailure(result.exit)).toBe(true);
+      expect(result.errors).toContain(
+        'Extension "exit" names a Command /quit, which the terminal names itself; the terminal does not open while the Agent uses that Extension.',
+      );
+      expect(yield* events).toEqual(["provision:echo", "release-model:echo"]);
+    }),
+  );
+});
+
 describe("mitome run", () => {
   it.effect("runs one Turn through the Configuration and renders only its result to stdout", () =>
     Effect.gen(function* () {
@@ -311,7 +364,7 @@ describe("mitome run", () => {
   );
 });
 
-const remembering = terminalCli(history);
+const remembering = terminalCli(history, keys);
 
 describe("mitome run --continue", () => {
   // Each test starts from an empty store; its CLI calls share it.
@@ -469,7 +522,7 @@ describe("mitome providers and auth", () => {
   it.effect("on a terminal, asks for a method by label, unless --method names it", () =>
     Effect.gen(function* () {
       const onTerminal = { terminal: true, stdoutTerminal: true } as const;
-      const dual = terminalCli(dualConfig);
+      const dual = terminalCli(dualConfig, keys);
       // Only `dual` has a method, so only its methods are asked for.
       const picked = yield* cli(["auth", "login"], {
         ...onTerminal,
@@ -504,7 +557,7 @@ describe("mitome providers and auth", () => {
   it.effect("on a terminal, labels as ready only the method the credential is ready by", () =>
     Effect.gen(function* () {
       const onTerminal = { terminal: true, stdoutTerminal: true, keys: ["enter"] } as const;
-      const dual = terminalCli(dualConfig);
+      const dual = terminalCli(dualConfig, keys);
       for (const [ready, other] of [
         ["apiKey", "oauth"],
         ["oauth", "apiKey"],
@@ -598,8 +651,8 @@ describe("mitome providers and auth", () => {
             else process.env[name] = value;
           }),
         );
-        const mitome = terminalCli(anthropicConfig);
-        const work = terminalCli(anthropicWork);
+        const mitome = terminalCli(anthropicConfig, keys);
+        const work = terminalCli(anthropicWork, keys);
         const auth = (operation: string, run = mitome) =>
           cli(["auth", operation, "anthropic", "--method", "oauth"], { run });
         const [missing, unready, present, login, logout, other, failed, absent] = yield* Effect.gen(
@@ -685,7 +738,7 @@ describe("mitome providers and auth", () => {
             else process.env[name] = value;
           }),
         );
-        const run = terminalCli(providersConfig);
+        const run = terminalCli(providersConfig, keys);
         const onTerminal = { terminal: true, stdoutTerminal: true, run } as const;
         const results = yield* Effect.gen(function* () {
           // Nothing here may reach the person's own `codex`, `ant` or keys.

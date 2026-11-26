@@ -15,6 +15,7 @@ import { runtimeError } from "./errors.js";
 import { type Shell, shell, shellQuote } from "./shell.js";
 
 export { type Shell, shell, shellQuote } from "./shell.js";
+import { newCommand, quitCommand, starterKeys } from "./terminal/keys.js";
 
 export interface InitOptions {
   readonly provider: ProviderChoice;
@@ -76,12 +77,12 @@ ${provider.note === undefined ? "" : `  // ${provider.note}\n`}  providers: [${p
 });
 `;
 
-/** The program `mitome` runs: the terminal Host, given the Configuration. */
+/** The program `mitome` runs: the terminal Host, given the Configuration and the starter keys. */
 export const programSource = `import { BunRuntime } from "@effect/platform-bun";
 import { terminal } from "@mitome/cli";
 import { config } from "./config.ts";
 
-terminal(config).pipe(BunRuntime.runMain);
+terminal(config, ${starterKeys}).pipe(BunRuntime.runMain);
 `;
 
 const agentPackageSource = (): string =>
@@ -127,7 +128,7 @@ This directory is Mitome's default Configuration: \`mitome\` runs \`index.ts\` h
 
 - \`agent.ts\` describes the Agent: its Instructions and the Extensions it uses. The \`dice\` Extension adds a \`roll\` Tool that needs Approval.
 - \`config.ts\` is the Configuration: the Agent with the Providers and the Model it runs with. Any program can import it.
-- \`index.ts\` is the program \`mitome\` runs: the terminal Host, given the Configuration. \`bun index.ts\` runs it too.
+- \`index.ts\` is the program \`mitome\` runs: the terminal, given the Configuration and its keys. \`bun index.ts\` runs it too.
 
 ## Sign in
 
@@ -164,6 +165,8 @@ mitome                    # opens the terminal
 mitome run "Roll a die."  # runs once and prints the result
 mitome auth status        # says whether each Provider's credential is ready
 \`\`\`
+
+In the terminal, Enter sends, Ctrl+J starts a new line (and Shift+Enter where the terminal reports it; elsewhere it sends), Escape interrupts, and Ctrl+D or \`/${quitCommand.name}\` closes it; \`/${newCommand.name}\` starts a new conversation. Typing \`/\` lists the Commands. Change the keys in \`index.ts\`.
 
 A Tool that needs Approval is asked about in the terminal (\`mitome\`) and denied in \`mitome run\`, which tells the Model and finishes.
 

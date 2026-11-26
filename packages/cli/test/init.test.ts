@@ -45,9 +45,9 @@ import {
   providerChoices,
 } from "create-mitome/template";
 import cliPackage from "../package.json" with { type: "json" };
-
 import { Installer, type InstallerService } from "../src/init.ts";
 import { runInit } from "../src/init-program.ts";
+import { starterKeys } from "../src/terminal/keys.ts";
 import { installLike } from "./support/installed.ts";
 import {
   configurationDependencies,
@@ -902,14 +902,14 @@ describe("generated TypeScript", () => {
     }
   });
 
-  it("every Provider variant's program runs the Configuration with the terminal Host", () => {
+  it("every Provider variant's program gives the terminal the starter keys", () => {
     const plan = configurationPlan({ provider: providerOf("openai"), model: "gpt-5.6" });
     expect(plan.get("index.ts")).toBe(
       `import { BunRuntime } from "@effect/platform-bun";
 import { terminal } from "@mitome/cli";
 import { config } from "./config.ts";
 
-terminal(config).pipe(BunRuntime.runMain);
+terminal(config, ${starterKeys}).pipe(BunRuntime.runMain);
 `,
     );
   });

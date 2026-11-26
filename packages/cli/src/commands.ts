@@ -20,6 +20,9 @@ import { shell, shellCommand, shellQuote } from "./shell.js";
 // makeApprovals allocates the terminal Host's own channel; it needs no service to provide.
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports
 import { makeApprovals } from "./terminal/approvals.js";
+import { clashing, conversations } from "./terminal/conversations.js";
+import { terminalKeys } from "./terminal/keys.js";
+import type { TerminalOptions } from "./terminal/options.js";
 
 /** The largest delay a platform timer accepts. */
 const maxGrace = 2_147_483_647;
@@ -137,7 +140,7 @@ const lineInput = (stdio: Stdio.Stdio, scope: Scope.Scope) =>
   );
 
 /**
- * What the terminal Host uses of a Configuration made by `Mitome.make`, with the types it was made
+ * What the terminal uses of a Configuration made by `Mitome.make`, with the types it was made
  * with: its Providers, Model, text mapping, acquisition and its Providers' credentials.
  */
 export interface TerminalConfiguration<
@@ -253,6 +256,7 @@ export const terminalCli = <
     ERender,
     RRender
   >,
+  options: TerminalOptions,
 ) => {
   const declared: ReadonlyArray<Providers[number]> = configuration.providers ?? [];
 
@@ -376,11 +380,12 @@ export const terminalCli = <
     );
 
   /**
-   * Interactive execution over one acquired Configuration and one retained Session, until the user
-   * closes the terminal. It needs a terminal on stdin and stdout, checked before anything is
-   * acquired; OpenTUI is imported only then. The terminal answers each Turn's Approvals. It is
-   * restored before shutdown begins, and closing exits like SIGINT, with shutdown bounded by the
-   * grace.
+   * Interactive execution over one acquired Configuration and one retained Session at a time,
+   * until the user closes the terminal. It needs a terminal on stdin and stdout and keys it can
+   * bind, both checked before anything is acquired; OpenTUI is imported only then. When no
+   * Extension names a Command the terminal names itself, `/new` closes the Session and opens
+   * another in a new conversation. The terminal answers each Turn's Approvals. It is restored
+   * before shutdown begins, and closing exits like SIGINT, with shutdown bounded by the grace.
    */
   const openTerminal = (selection: ExecutionOptions) =>
     withGrace(selection.grace, (onShutdown) =>
@@ -391,34 +396,49 @@ export const terminalCli = <
             "The terminal needs a terminal on standard input and output; use run otherwise.",
           );
         }
+        const keys = yield* terminalKeys(options);
         const here = process.cwd();
         const instance = yield* acquire(selection, onShutdown);
-        const { session, conversation } = yield* openSession(instance, selection, here);
+        const first = yield* openSession(instance, selection, here);
+        const clash = clashing(first.session.commands);
+        if (clash !== undefined) {
+          return yield* userError(
+            `${clash}; the terminal does not open while the Agent uses that Extension.`,
+          );
+        }
+        const sessions = conversations(
+          first,
+          openSession(instance, { ...selection, continue: Option.none() }, here),
+        );
         const approvals = yield* makeApprovals;
         const { runTerminal } = yield* Effect.promise(() => import("./terminal/terminal.js"));
         yield* runTerminal({
           parseInput: (text) => instance.provide(configuration.text.parse(text)),
           run: (input) =>
-            approvals
-              .provideApprover(session.run(input))
-              .pipe(Effect.mapError(withSignIn(selection))),
+            Effect.suspend(() =>
+              approvals.provideApprover(sessions.current().session.run(input)),
+            ).pipe(Effect.mapError(withSignIn(selection))),
           renderResult: (result) => instance.provide(configuration.text.render(result)),
-          history: session.history,
-          turns: session.turns,
+          history: Effect.suspend(() => sessions.current().session.history),
+          turns: Effect.suspend(() => sessions.current().session.turns),
           approvals,
-          conversation,
+          current: sessions.current,
+          keys,
+          command: (name, input) =>
+            Effect.suspend(() => sessions.current().session.command(name, input)),
+          newConversation: sessions.newConversation,
         }).pipe(
           failingWith("The terminal failed: "),
           // However it closed, a signal included, the terminal is restored by now and no longer
           // shows the id, and the Session is still open. An empty conversation has nothing to
           // continue.
           Effect.ensuring(
-            session.position.pipe(
+            Effect.suspend(() => sessions.current().session.position).pipe(
               Effect.flatMap((position) =>
-                conversation === undefined || position === undefined
+                sessions.current().conversation === undefined || position === undefined
                   ? Effect.void
                   : Console.error(
-                      `Conversation ${session.transcript} is kept; continue it with ${startedAs} ${shellQuote(`--continue=${session.transcript}`, shell)}`,
+                      `Conversation ${sessions.current().session.transcript} is kept; continue it with ${startedAs} ${shellQuote(`--continue=${sessions.current().session.transcript}`, shell)}`,
                     ),
               ),
               Effect.ignore,
