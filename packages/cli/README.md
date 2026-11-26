@@ -2,7 +2,7 @@
 
 The terminal Host and the `mitome` launcher.
 
-`terminal(configuration)` is the program for a Configuration made with `Mitome.make` from `@mitome/core`: with no arguments it opens the terminal, and `run`, `providers` and `auth status|login|logout` are its subcommands. It provides its own platform services and reads the process's arguments; run it as `terminal(config).pipe(BunRuntime.runMain)`. It never exits the process itself, so what a program runs after it still runs.
+`terminal(configuration, { keys })` is the program for a Configuration made with `Mitome.make` from `@mitome/core`: with no arguments it opens the terminal, and `run`, `providers` and `auth status|login|logout` are its subcommands. It provides its own platform services and reads the process's arguments; run it as `terminal(config, { keys }).pipe(BunRuntime.runMain)`. It never exits the process itself, so what a program runs after it still runs. `keys` binds the terminal's keys, with the controls `terminal.submit`, `terminal.newline` and `terminal.interrupt`.
 
 `mitome` runs one program with Bun, from the `bun` package: `--config` selects a directory (its `index.ts`) or a file, else `index.ts` in the config directory (`$MITOME_HOME`, else `$XDG_CONFIG_HOME/mitome`, by default `~/.config/mitome`). It never searches the current directory, and Bun reads no `bunfig.toml` or `.env` from it. Every other argument goes to the program, and signals and the exit status come back.
 

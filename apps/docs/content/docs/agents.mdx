@@ -57,6 +57,42 @@ A Tool Call decided `"ask"` runs only when the Approver allows it. Whoever runs 
 
 Tool handlers, Extension policies and an Extension's Effect run with the Approver masked, and the Configuration's `provide` cannot supply it. `mitome run` provides none; the terminal provides one around each Turn. The Agent's own `program` is the author's code, not a handler: a trusted custom program can provide an Approver around its Steps.
 
+## Commands
+
+A Tool is something the Model calls; a Command is something a person runs by typing `/name` at the start of an input. An Extension lists its Commands in `commands`, beside its Tools, and listing the Extension in the Agent's `use` turns them on:
+
+```ts title="todo.ts"
+import { Effect, Ref } from "effect";
+import { Command, Extension } from "@mitome/core";
+
+export const todo = Extension.make(
+  "todo",
+  Effect.gen(function* () {
+    const todos = yield* Ref.make<ReadonlyArray<string>>([]);
+    return {
+      instructions: "Keep a todo list for multi-step work.",
+      commands: [
+        Command.make("todos", {
+          description: "Show the todo list",
+          run: () =>
+            Effect.map(Ref.get(todos), (list) =>
+              Command.reply(list.length === 0 ? "Nothing to do." : list.join("\n")),
+            ),
+        }),
+        Command.make("plan", {
+          description: "Plan the work",
+          run: (input) => Effect.succeed(Command.prompt(`Plan this: ${input}`)),
+        }),
+      ],
+    };
+  }),
+);
+```
+
+`Command.make(name, { description, run })` takes a name of lowercase letters, digits and underscores that starts with a letter and is at most 31 characters, and a description of one line of at most 100 characters; it throws a `TypeError` otherwise. `run` receives the text after the name, without the spaces that follow it, and returns what the Host does next: `Command.reply(text)` shows text to the person, and `Command.prompt(text)` starts a Turn with that text as its input, through the Agent's text mapping as if it had been typed. A Command runs outside any Turn with what its Extension's Effect holds, as the Tools do; it receives no Session, screen or editor. Two Extensions that name the same Command are refused as two Tools of one name are.
+
+Only an input whose first character is `/`, followed by a name and then a space or the end, is a Command; `Command.parse(text)` gives its `name` and `input`, or `undefined`. A Session lists its Commands in `session.commands` and runs one with `session.command(name, input)`, which fails with `CommandNotFoundError` for a name no Extension gives and with `CommandFailedError` when `run` fails. A reply is shown, never sent to the Model or kept in history. The terminal runs Commands and names two of its own, `/quit` and `/new` (see [CLI](/docs/cli#commands-and-keys)); `mitome run` does not recognise them and sends the text as it is.
+
 ## The conversation holds plain data
 
 A value can take three forms on its way through a Turn:
@@ -138,17 +174,25 @@ export const config = Mitome.make({
 });
 ```
 
-`index.ts` is the program: the terminal Host, given the Configuration. `mitome` runs it with Bun, and so does `bun index.ts`:
+`index.ts` is the program: the terminal Host, given the Configuration and its keys. `mitome` runs it with Bun, and so does `bun index.ts`:
 
 ```ts title="index.ts"
 import { BunRuntime } from "@effect/platform-bun";
 import { terminal } from "@mitome/cli";
 import { config } from "./config.ts";
 
-terminal(config).pipe(BunRuntime.runMain);
+terminal(config, {
+  keys: {
+    enter: terminal.submit,
+    "shift+enter": terminal.newline,
+    "ctrl+j": terminal.newline,
+    escape: terminal.interrupt,
+    "ctrl+d": "/quit",
+  },
+}).pipe(BunRuntime.runMain);
 ```
 
-`Mitome.make({ agent, providers?, model?, provide? })` describes a Configuration. `provide` holds shared services, one Layer or a list of them, built once when the Configuration is acquired and released when it shuts down. A Host's own options are not services: they are the Host's arguments. `model`, the Default Model, is a Qualified Model id whose Provider must be one of `providers`; the Model id itself may be any id that Provider serves, not only the catalog's hints. When Providers are declared, set a Default Model or select a Qualified Model id when acquiring. The default program needs a Model, from a Provider or from `provide`; a custom program that uses none needs none. `Mitome.make` fails to compile when the program, the text mapping, an Extension or a Provider needs a service that nothing in the Configuration supplies.
+`Mitome.make({ agent, providers?, model?, provide? })` describes a Configuration. `provide` holds shared services, one Layer or a list of them, built once when the Configuration is acquired and released when it shuts down. A Host's own options are not services: they are the Host's arguments, as `terminal(config, { keys })` takes the terminal's keys; see [Commands and keys](/docs/cli#commands-and-keys). `model`, the Default Model, is a Qualified Model id whose Provider must be one of `providers`; the Model id itself may be any id that Provider serves, not only the catalog's hints. When Providers are declared, set a Default Model or select a Qualified Model id when acquiring. The default program needs a Model, from a Provider or from `provide`; a custom program that uses none needs none. `Mitome.make` fails to compile when the program, the text mapping, an Extension or a Provider needs a service that nothing in the Configuration supplies.
 
 ### Credentials
 
@@ -302,4 +346,4 @@ export const main = Effect.scoped(
 
 ## Not yet
 
-These are designed or planned, not implemented: streaming output and its events; Extensions that shape the Model Context or watch events; asking the person a question or notifying them from Extension code, and allowing a Tool for the rest of a Session; installing a Configuration's dependencies before it runs; navigating a conversation's tree from the terminal, and continuing a Turn interrupted by a crash; Commands in the terminal, queued Messages, `mitome serve`, Channels, schedules and Delegation; and first-party Extensions (coding Tools, Skills, MCP, web).
+These are designed or planned, not implemented: streaming output and its events; Extensions that shape the Model Context or watch events; asking the person a question or notifying them from Extension code, and allowing a Tool for the rest of a Session; installing a Configuration's dependencies before it runs; navigating a conversation's tree from the terminal, and continuing a Turn interrupted by a crash; Commands that read or change the conversation or ask the person to choose, queued Messages, `mitome serve`, Channels, schedules and Delegation; and first-party Extensions (coding Tools, Skills, MCP, web).
