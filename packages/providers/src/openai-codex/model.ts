@@ -1,4 +1,4 @@
-import { Effect, Layer, Stream } from "effect";
+import { Effect, Layer, Predicate, Stream } from "effect";
 import type { AiError, Response } from "effect/ai";
 import { LanguageModel } from "effect/ai";
 import { FetchHttpClient, HttpClient } from "effect/http";
@@ -33,7 +33,9 @@ const completeParts = (
         const text = texts.get(part.id) ?? "";
         const openai = part.metadata?.openai;
         output.push(
-          openai == null ? { type: "text", text } : { type: "text", text, metadata: { openai } },
+          Predicate.isNullish(openai)
+            ? { type: "text", text }
+            : { type: "text", text, metadata: { openai } },
         );
         texts.delete(part.id);
         break;
