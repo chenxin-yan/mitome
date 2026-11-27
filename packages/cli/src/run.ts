@@ -54,7 +54,9 @@ const graceDeadline = (grace: number) =>
 
 /** One positional argument wins; otherwise all of non-terminal stdin is one input. */
 const readInput = Effect.fnUntraced(function* (input: Option.Option<string>) {
-  if (Option.isSome(input)) return input.value;
+  if (Option.isSome(input)) {
+    return input.value;
+  }
   const stdio = yield* Stdio.Stdio;
   if (yield* stdio.stdinIsTerminal) {
     return yield* userError("Provide input as an argument or on standard input.");

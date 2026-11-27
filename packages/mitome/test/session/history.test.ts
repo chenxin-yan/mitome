@@ -280,7 +280,9 @@ describe("Session history as a tree of Steps", () => {
         { id: b, parent: a, messages: [message("chosen")] },
         { id: c, parent: a, messages: [message("sibling")] },
       ];
-      for (const entry of entries) stored.entries.set(entry.id, entry);
+      for (const entry of entries) {
+        stored.entries.set(entry.id, entry);
+      }
       stored.position = b;
       const session = yield* Session.make({ transcript });
 
@@ -421,7 +423,9 @@ describe("staging while a Turn ends", () => {
       const exit = yield* Fiber.await(staging);
       const kept = (yield* session.history).length;
       expect(kept).toBe(Exit.isSuccess(exit) ? 3_000 : 0);
-      if (Exit.isFailure(exit)) expect(String(exit)).toContain("Turn is closed");
+      if (Exit.isFailure(exit)) {
+        expect(String(exit)).toContain("Turn is closed");
+      }
       yield* Scope.close(outer, Exit.void);
     }),
   );
@@ -529,7 +533,9 @@ describe("Session.moveTo", () => {
       yield* session.run(user("two"));
       const two = yield* session.position;
       const entry = stored.entries.get(one ?? "");
-      if (entry === undefined) return expect.unreachable();
+      if (entry === undefined) {
+        return expect.unreachable();
+      }
       stored.entries.set(entry.id, { ...entry, messages: [unplain] });
 
       const refused = yield* Effect.flip(session.moveTo(one));

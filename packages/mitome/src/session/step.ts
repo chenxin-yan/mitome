@@ -143,7 +143,9 @@ const classify = Effect.fnUntraced(function* (
         `Response carries a result for Tool Call "${part.id}"`,
       );
     }
-    if (part.type !== "tool-call") continue;
+    if (part.type !== "tool-call") {
+      continue;
+    }
     if (ids.has(part.id)) {
       return yield* protocol("malformed-response", `Duplicate Tool Call id "${part.id}"`);
     }
@@ -169,7 +171,9 @@ const classify = Effect.fnUntraced(function* (
       ),
     );
     messages.push(checked);
-    if (checked.role !== "assistant") continue;
+    if (checked.role !== "assistant") {
+      continue;
+    }
     for (const part of checked.content) {
       // Narrows, for the type, parameters `MessageJson` has already read back as JSON.
       if (part.type === "tool-call" && Schema.is(Schema.Json)(part.params)) {
@@ -187,7 +191,9 @@ const classify = Effect.fnUntraced(function* (
   if (finish?.reason === "tool-calls" && ids.size === 0) {
     return yield* protocol("malformed-response", "Finish reports Tool Calls but has none");
   }
-  for (const call of local) ids.delete(call.id);
+  for (const call of local) {
+    ids.delete(call.id);
+  }
   const [unchecked] = ids;
   if (unchecked !== undefined) {
     return yield* protocol(
@@ -222,7 +228,9 @@ const keepResult = Effect.fnUntraced(function* (
         ),
       ),
     );
-    if (checked.role === "tool") parts.push(...checked.content);
+    if (checked.role === "tool") {
+      parts.push(...checked.content);
+    }
   }
   return parts;
 });
@@ -405,6 +413,8 @@ export const loop = <Tools extends Record<string, Tool.Any> = {}, R = never>(
       if (Predicate.isTagged(result, "Incomplete")) {
         return yield* new IncompleteStepError({ reason: result.reason });
       }
-      if (result.results.length === 0) return result;
+      if (result.results.length === 0) {
+        return result;
+      }
     }
   });

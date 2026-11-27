@@ -363,7 +363,9 @@ const candidate = Effect.fnUntraced(function* (
       `the configured Model "${configured}" names no declared Provider (declared: ${declared})`,
     );
   }
-  if (providers.length === 0) return undefined;
+  if (providers.length === 0) {
+    return undefined;
+  }
   if (parsed === undefined || provider === undefined) {
     return yield* fail("the Configuration sets no Model; select a Qualified Model id");
   }
@@ -579,7 +581,9 @@ export const make = <
   const ids = new Set<string>();
   const methods = new Map<string, ReadonlyArray<SignInMethod>>();
   for (const provider of declared) {
-    if (ids.has(provider.id)) throw new TypeError(`Duplicate Provider id "${provider.id}"`);
+    if (ids.has(provider.id)) {
+      throw new TypeError(`Duplicate Provider id "${provider.id}"`);
+    }
     ids.add(provider.id);
     methods.set(provider.id, provider.methods);
   }
@@ -596,7 +600,9 @@ export const make = <
             ? named[0]
             : undefined
           : named.find((candidate) => candidate.name === name);
-      if (method !== undefined) return Effect.succeed(method);
+      if (method !== undefined) {
+        return Effect.succeed(method);
+      }
       return Effect.fail(
         new SignInMethodError({
           message:

@@ -31,7 +31,9 @@ export const httpError = (error: HttpClientError.HttpClientError) => {
 };
 
 export const credentialError = (error: CredentialError) => {
-  if (HttpClientError.isHttpClientError(error)) return httpError(error);
+  if (HttpClientError.isHttpClientError(error)) {
+    return httpError(error);
+  }
   return Match.value(error).pipe(
     Match.tagsExhaustive({
       CredentialUnavailableError: (error) => authenticationError("MissingKey", error.message),
@@ -82,8 +84,12 @@ export const WireToolChoice = Schema.Literals(["auto", "none"]);
 export const toolChoiceFor = (
   choice: LanguageModel.ProviderOptions["toolChoice"],
 ): typeof WireToolChoice.Type | undefined => {
-  if (Schema.is(WireToolChoice)(choice)) return choice;
-  if (Predicate.isObject(choice) && "oneOf" in choice && choice.mode !== "required") return "auto";
+  if (Schema.is(WireToolChoice)(choice)) {
+    return choice;
+  }
+  if (Predicate.isObject(choice) && "oneOf" in choice && choice.mode !== "required") {
+    return "auto";
+  }
   return undefined;
 };
 
@@ -108,7 +114,9 @@ export const unsupportedInput = (options: LanguageModel.ProviderOptions): string
         }
       }
     }
-    if (message.role !== "user") continue;
+    if (message.role !== "user") {
+      continue;
+    }
     const part = message.content.find((part) => part.type !== "text");
     if (part !== undefined) {
       return `Codex cannot send a user Message part of type ${JSON.stringify(part.type)}`;
@@ -125,7 +133,9 @@ export const requestFor = (
 ) => {
   const input: Array<Schema.Json> = [];
   for (const message of options.prompt.content) {
-    if (message.role === "system") continue;
+    if (message.role === "system") {
+      continue;
+    }
     if (message.role === "tool") {
       for (const part of message.content) {
         if (part.type === "tool-result") {
@@ -146,11 +156,15 @@ export const requestFor = (
       // Adjacent text parts coalesce into one message; any other item keeps its place between them.
       let text = "";
       const flushText = () => {
-        if (text !== "") input.push({ role: "assistant", content: text });
+        if (text !== "") {
+          input.push({ role: "assistant", content: text });
+        }
         text = "";
       };
       for (const part of message.content) {
-        if (part.type === "text") text += part.text;
+        if (part.type === "text") {
+          text += part.text;
+        }
         if (part.type === "reasoning") {
           const decoded = Schema.decodeUnknownResult(ReasoningOptions)(part.options.openai);
           if (Result.isSuccess(decoded)) {
@@ -198,7 +212,9 @@ export const requestFor = (
     tool_choice: toolChoice,
     parallel_tool_calls: true,
   };
-  if (options.tools.length === 0) return request;
+  if (options.tools.length === 0) {
+    return request;
+  }
   return {
     ...request,
     tools: options.tools.map((tool) => ({

@@ -134,7 +134,9 @@ export const auth = <Providers extends ReadonlyArray<Provider.Any>>(
     Effect.gen(function* () {
       const named = Option.getOrUndefined(providerId);
       const found = named === undefined ? undefined : declared.find(({ id }) => id === named);
-      if (named !== undefined && found === undefined) return yield* unknownProvider(named);
+      if (named !== undefined && found === undefined) {
+        return yield* unknownProvider(named);
+      }
       const wanted = Option.getOrUndefined(method);
       const offered = (provider: Provider.Any) =>
         provider.methods.filter(

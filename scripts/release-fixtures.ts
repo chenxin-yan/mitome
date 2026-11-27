@@ -26,7 +26,9 @@ const run = async (
     stdout: "inherit",
     stderr: "inherit",
   });
-  if ((await child.exited) !== 0) throw new Error(`Command failed: ${command.join(" ")}`);
+  if ((await child.exited) !== 0) {
+    throw new Error(`Command failed: ${command.join(" ")}`);
+  }
 };
 
 const archiveFor = (pkg: ReleasePackage): string => join(archivesDirectory, pkg.archive);

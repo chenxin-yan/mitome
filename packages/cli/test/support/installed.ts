@@ -12,7 +12,9 @@ export const installLike = async (root: string) => {
   const installed = join(packageDirectory, "node_modules");
   await mkdir(join(root, "node_modules", "@mitome"), { recursive: true });
   for (const name of await readdir(installed)) {
-    if (name === "@mitome" || name === ".bin") continue;
+    if (name === "@mitome" || name === ".bin") {
+      continue;
+    }
     await symlink(join(installed, name), join(root, "node_modules", name), "dir");
   }
   for (const name of await readdir(join(installed, "@mitome"))) {
