@@ -1,12 +1,12 @@
 import type { Provider } from "@mitome/core";
 import type { Types } from "effect";
 import type { AiError } from "effect/ai";
-import {
-  type KnownModelId,
-  type MissingCredentialError,
-  codex,
+import type {
   knownModelIds,
+  KnownModelId,
+  MissingCredentialError,
 } from "../../src/openai-codex/index.js";
+import { codex } from "../../src/openai-codex/index.js";
 
 type Assert<T extends true> = T;
 const provider = codex();

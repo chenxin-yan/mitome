@@ -1,5 +1,5 @@
-import { Interaction, type Mitome, Provider, Transcripts } from "@mitome/core";
-import type { Agent } from "@mitome/core";
+import { Interaction, Provider, Transcripts } from "@mitome/core";
+import type { Mitome, Agent } from "@mitome/core";
 import {
   Cause,
   Console,

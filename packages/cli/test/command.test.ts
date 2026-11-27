@@ -20,7 +20,8 @@ import {
 } from "effect";
 import { TestConsole } from "effect/testing";
 import { CliOutput } from "effect/cli";
-import { terminal, type TerminalOptions } from "@mitome/cli";
+import { terminal } from "@mitome/cli";
+import type { TerminalOptions } from "@mitome/cli";
 import cliPackage from "../package.json" with { type: "json" };
 import { terminalCli } from "../src/commands.ts";
 import { config as anthropicConfig, work as anthropicWork } from "./fixtures/anthropic/config.ts";

@@ -2,10 +2,13 @@
 // Session, scripted Model, registered Tools and the terminal's own Approval channel as its Approver.
 import { afterEach, describe, expect, test } from "vite-plus/test";
 import { Agent, Command, Extension, Mitome, Provider, Turn } from "@mitome/core";
-import { type LocalTools, localTools, loop, step } from "@mitome/core/kernel";
-import { controls as terminal, type TerminalOptions } from "../../src/terminal/options.ts";
+import { localTools, loop, step } from "@mitome/core/kernel";
+import type { LocalTools } from "@mitome/core/kernel";
+import { controls as terminal } from "../../src/terminal/options.ts";
+import type { TerminalOptions } from "../../src/terminal/options.ts";
 import { BoxRenderable, TextareaRenderable, TextRenderable } from "@opentui/core";
-import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing";
+import { createTestRenderer } from "@opentui/core/testing";
+import type { TestRendererSetup } from "@opentui/core/testing";
 import {
   Cause,
   Context,
@@ -20,7 +23,8 @@ import {
   Scope,
   Stream,
 } from "effect";
-import { LanguageModel, Prompt, type Response, Tool, Toolkit } from "effect/ai";
+import { LanguageModel, Prompt, Tool, Toolkit } from "effect/ai";
+import type { Response } from "effect/ai";
 import { makeApprovals } from "../../src/terminal/approvals.ts";
 import { conversations } from "../../src/terminal/conversations.ts";
 import { runTerminal } from "../../src/terminal/terminal.ts";

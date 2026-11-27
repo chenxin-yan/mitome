@@ -1,6 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ConfigProvider, Effect, Schema, Stream } from "effect";
-import { LanguageModel, type Response as AiResponse } from "effect/ai";
+import type { Schema } from "effect";
+import { ConfigProvider, Effect, Stream } from "effect";
+import { LanguageModel } from "effect/ai";
+import type { Response as AiResponse } from "effect/ai";
 import { Provider } from "@mitome/core";
 import { fakeFetch, runWithKey, sse, toolContinuation } from "../support.js";
 import { openaiCompatible } from "../../src/openai-compatible/index.js";

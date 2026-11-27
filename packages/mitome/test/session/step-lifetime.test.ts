@@ -13,7 +13,8 @@ import {
   Stream,
 } from "effect";
 import { LanguageModel, Prompt, Tool, Toolkit } from "effect/ai";
-import { type ApprovalDecision, Approver, SessionReleasedError, Turn } from "../../src/index.js";
+import { Approver, SessionReleasedError, Turn } from "../../src/index.js";
+import type { ApprovalDecision } from "../../src/index.js";
 import { localTools, loop, Session, step } from "../../src/kernel.js";
 import { call, finish, scriptedModel, text } from "../support/step.js";
 import { recordingTranscript } from "../support/transcript.js";

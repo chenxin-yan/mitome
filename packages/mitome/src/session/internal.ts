@@ -1,4 +1,5 @@
-import { type Effect, type Layer, Schema } from "effect";
+import { Schema } from "effect";
+import type { Effect, Layer } from "effect";
 import type { LanguageModel, Prompt } from "effect/ai";
 import type {
   ExecutionLimitError,

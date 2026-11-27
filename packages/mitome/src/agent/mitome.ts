@@ -26,13 +26,15 @@ import type { Turn } from "../session/turn.js";
 import type { Agent, AnyAgent, TextMapping } from "./agent.js";
 import type { Result } from "./command.js";
 import {
-  type CommandFailedError,
-  type CommandNotFoundError,
   MitomeClosedError,
   ModelSelectionError,
   SignInMethodError,
   TextMappingError,
-  type TranscriptSelectionError,
+} from "./errors.js";
+import type {
+  CommandFailedError,
+  CommandNotFoundError,
+  TranscriptSelectionError,
 } from "./errors.js";
 import type { Extension } from "./extension.js";
 import type { ExtensionError } from "./internal.js";

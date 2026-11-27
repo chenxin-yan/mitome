@@ -5,7 +5,8 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { Effect, Runtime } from "effect";
-import { Interaction, type Provider } from "@mitome/core";
+import { Interaction } from "@mitome/core";
+import type { Provider } from "@mitome/core";
 import { record } from "./record.ts";
 
 const marker = () => process.env.MITOME_FIXTURE_SIGN_IN ?? "";

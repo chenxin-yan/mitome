@@ -8,9 +8,11 @@ import {
   SessionSaveError,
   TranscriptError,
 } from "./errors.js";
-import { type SessionOwned, SessionOwnedId, type TurnControl, TurnControlId } from "./internal.js";
+import { SessionOwnedId, TurnControlId } from "./internal.js";
+import type { SessionOwned, TurnControl } from "./internal.js";
 import { conversationMessage } from "./plain.js";
-import { type ExecutionLimits, decodeLimits, Turn } from "./turn.js";
+import { decodeLimits, Turn } from "./turn.js";
+import type { ExecutionLimits } from "./turn.js";
 
 /** The Messages committed together, under the Entry the conversation continued from. */
 export interface Entry {

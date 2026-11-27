@@ -20,8 +20,8 @@ import { promisify } from "node:util";
 import * as BunPath from "@effect/platform-bun/BunPath";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { afterAll, describe, expect, it } from "@effect/vitest";
+import type { Cause } from "effect";
 import {
-  Cause,
   Effect,
   Exit,
   FileSystem,
@@ -38,27 +38,23 @@ import { Interaction, Transcripts } from "@mitome/core";
 import { openai } from "@mitome/providers/openai";
 import { codex } from "@mitome/providers/openai-codex";
 import { jsonlTranscripts } from "@mitome/transcripts/jsonl";
-import {
-  gitignoreSource,
-  knownModelIds,
-  type ProviderId,
-  providerChoices,
-} from "create-mitome/template";
+import { gitignoreSource, knownModelIds, providerChoices } from "create-mitome/template";
+import type { ProviderId } from "create-mitome/template";
 import cliPackage from "../package.json" with { type: "json" };
-import { Installer, type InstallerService } from "../src/init.ts";
+import { Installer } from "../src/init.ts";
+import type { InstallerService } from "../src/init.ts";
 import { runInit } from "../src/init-program.ts";
 import { starterKeys } from "../src/terminal/keys.ts";
 import { installLike } from "./support/installed.ts";
 import {
   configurationDependencies,
   configurationPlan,
-  type FileMap,
   installCommand,
-  type Shell,
   shellQuote,
   signIn,
   writeConfiguration,
 } from "../src/template.ts";
+import type { FileMap, Shell } from "../src/template.ts";
 
 const packageDirectory = join(import.meta.dirname, "..");
 const catalogEffect = /^ {2}effect: ["']?([^"'\s]+)["']?$/m.exec(

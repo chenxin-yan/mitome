@@ -3,7 +3,8 @@ import type { loop, step, ToolCallRequest, ToolDecision } from "../session/step.
 import type { ExecutionLimits } from "../session/turn.js";
 import type { TextMappingError } from "./errors.js";
 import type { AnyExtension } from "./extension.js";
-import { AgentTypeId, type AgentTools, checkClashes, isSetup } from "./internal.js";
+import { AgentTypeId, checkClashes, isSetup } from "./internal.js";
+import type { AgentTools } from "./internal.js";
 
 /** How a text Host turns text into the Agent's input and its result back into text. */
 export interface TextMapping<

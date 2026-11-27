@@ -1,19 +1,15 @@
 import { Clock, Context, Effect, FileSystem, Layer, Option, Path, Schema } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
-import {
-  type CredentialStoreError,
-  modifyCredential,
-  readCredential,
-} from "../shared/credential-store.js";
+import { modifyCredential, readCredential } from "../shared/credential-store.js";
+import type { CredentialStoreError } from "../shared/credential-store.js";
 import {
   exchangeToken,
   isExpired,
   isTemporaryTokenFailure,
   isTokenRedirect,
-  type OAuthToken,
   OAuthTokenError,
-  type OAuthTokenFailure,
 } from "../shared/oauth.js";
+import type { OAuthToken, OAuthTokenFailure } from "../shared/oauth.js";
 import { oauth } from "./constants.js";
 import type { OAuthCredential } from "./types.js";
 

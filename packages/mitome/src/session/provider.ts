@@ -1,7 +1,8 @@
 import { Effect, Layer, Schema } from "effect";
 import type { LanguageModel } from "effect/ai";
 import type { Interaction } from "./interaction.js";
-import { ProviderIdSchema, type ProviderMetadata, ProviderTypeId } from "./internal.js";
+import { ProviderIdSchema, ProviderTypeId } from "./internal.js";
+import type { ProviderMetadata } from "./internal.js";
 
 /**
  * A configured model Provider with non-secret catalog hints. `E` and `R` are the error and

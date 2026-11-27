@@ -1,6 +1,7 @@
 import { expect } from "@effect/vitest";
 import { Effect, Layer, Stream } from "effect";
-import { type AiError, LanguageModel, Prompt, type Response } from "effect/ai";
+import { LanguageModel, Prompt } from "effect/ai";
+import type { AiError, Response } from "effect/ai";
 import { Turn } from "../../src/index.js";
 
 /** Stages one user Message in the current Turn. */

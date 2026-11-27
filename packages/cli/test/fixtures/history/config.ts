@@ -8,11 +8,11 @@ import {
   Agent,
   Mitome,
   Provider,
-  type Session,
   SessionSaveError,
   TranscriptError,
   Transcripts,
 } from "@mitome/core";
+import type { Session } from "@mitome/core";
 
 /** One store's conversations by id, and the one most recently written under each scope. */
 interface Store {

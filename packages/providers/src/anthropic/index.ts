@@ -5,17 +5,17 @@
  */
 
 import { AnthropicClient, AnthropicLanguageModel } from "@effect/ai-anthropic";
-import { type Config, Effect, Layer } from "effect";
+import { Effect, Layer } from "effect";
+import type { Config } from "effect";
 import type { LanguageModel } from "effect/ai";
 import { Provider } from "@mitome/core";
 import {
   apiKeyClientLayer,
   apiKeyOf,
-  type ApiKeyOption,
   apiKeyStatus,
   apiKeyMethods,
-  type MissingCredentialError,
 } from "../shared/api-key-client.js";
+import type { ApiKeyOption, MissingCredentialError } from "../shared/api-key-client.js";
 import { defaultApiKeyEnv, defaultProfile } from "./defaults.js";
 import { consoleSignIn } from "./login.js";
 import { knownModelIds } from "./models.js";

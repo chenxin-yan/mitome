@@ -1,13 +1,8 @@
 /** The terminal's keys and its own Commands. */
 
 import type { Command } from "@mitome/core";
-import {
-  type Binding,
-  type Control,
-  controls,
-  keyNotation,
-  type TerminalOptions,
-} from "./options.js";
+import { controls, keyNotation } from "./options.js";
+import type { Binding, Control, TerminalOptions } from "./options.js";
 import type { KeyEvent } from "@opentui/core";
 import { Effect, Predicate } from "effect";
 import { userError } from "../errors.js";
