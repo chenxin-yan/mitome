@@ -9,6 +9,7 @@ import {
   Queue,
   Redacted,
   Runtime,
+  Schema,
   Scope,
   Stdio,
   Stream,
@@ -99,7 +100,7 @@ const writeResult = Effect.fnUntraced(function* (text: string) {
 
 const failingWith = (prefix: string) =>
   Effect.mapError((cause: unknown) =>
-    cause instanceof CliError.UserError ? cause : userError(`${prefix}${describe(cause)}`, cause),
+    Schema.is(CliError.UserError)(cause) ? cause : userError(`${prefix}${describe(cause)}`, cause),
   );
 
 /**
