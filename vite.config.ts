@@ -125,7 +125,6 @@ export default defineConfig({
       "no-console": "off",
       "no-promise-executor-return": "off",
       "no-useless-assignment": "off",
-      "object-shorthand": "off",
       "prefer-arrow-callback": "off",
       "react/rules-of-hooks": "off",
       "typescript/no-empty-object-type": "off",
