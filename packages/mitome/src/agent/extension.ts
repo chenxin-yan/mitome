@@ -1,15 +1,11 @@
-import { Effect, type Scope } from "effect";
+import { Effect } from "effect";
+import type { Scope } from "effect";
 import type { Tool, Toolkit } from "effect/ai";
 import type { ToolDecision } from "../session/gate.js";
 import type { Turn } from "../session/turn.js";
 import type * as Command from "./command.js";
-import {
-  type AnyParts,
-  checkParts,
-  ExtensionTypeId,
-  type NoTurn,
-  type ToolsAndHandlers,
-} from "./internal.js";
+import { checkParts, ExtensionTypeId } from "./internal.js";
+import type { AnyParts, NoTurn, ToolsAndHandlers } from "./internal.js";
 
 /**
  * Any Tool Call of the Agent, as an Extension policy sees it. The Tool may belong to another

@@ -2,8 +2,10 @@
 // service's duplicate context/error diagnostics are skipped here.
 // oxlint-disable-next-line jsdoc/check-tag-names
 /** @effect-diagnostics missingEffectContext:skip-file missingEffectError:skip-file */
-import { Context, Effect, Layer, type Scope, Schema, SchemaGetter, type Types } from "effect";
-import { type AiError, LanguageModel, Tool, Toolkit } from "effect/ai";
+import { Context, Effect, Layer, Schema, SchemaGetter } from "effect";
+import type { Scope, Types } from "effect";
+import type { LanguageModel, AiError } from "effect/ai";
+import { Tool, Toolkit } from "effect/ai";
 import * as Core from "../../src/index.js";
 import * as Kernel from "../../src/kernel.js";
 

@@ -1,5 +1,6 @@
 import { Effect } from "effect";
-import { type EntryId, SessionSaveError, TranscriptError, TranscriptId } from "../../src/index.js";
+import { SessionSaveError, TranscriptError, TranscriptId } from "../../src/index.js";
+import type { EntryId } from "../../src/index.js";
 import type { Session } from "../../src/kernel.js";
 
 /** What a recording Transcript has stored: its Entries by id and its position. */

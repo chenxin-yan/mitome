@@ -1,5 +1,6 @@
 import { Effect } from "effect";
-import { Interaction, type Provider, SignInError } from "@mitome/sdk";
+import { Interaction, SignInError } from "@mitome/sdk";
+import type { Provider } from "@mitome/sdk";
 import { runSignInCommand } from "../shared/command.js";
 import { invalidProfileName, isProfileName } from "./profile.js";
 

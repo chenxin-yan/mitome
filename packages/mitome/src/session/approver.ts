@@ -1,4 +1,5 @@
-import { Context, type Effect, type Schema } from "effect";
+import { Context } from "effect";
+import type { Effect, Schema } from "effect";
 import type { TurnId } from "./turn.js";
 
 /** An answer to one pending Approval; a denial may tell the Model why. */

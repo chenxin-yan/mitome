@@ -1,5 +1,6 @@
 import { Effect, FileSystem, Predicate } from "effect";
-import { Interaction, type Provider, SignInError } from "@mitome/sdk";
+import { Interaction, SignInError } from "@mitome/sdk";
+import type { Provider } from "@mitome/sdk";
 import type { AbsolutePath } from "@mitome/sdk/internal";
 import { runSignInCommand } from "../shared/command.js";
 import { platformLayer } from "../shared/platform.js";

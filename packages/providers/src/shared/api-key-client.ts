@@ -5,12 +5,12 @@ import {
   FileSystem,
   Layer,
   Option,
-  Path,
   Predicate,
-  type Redacted,
   Schema,
 } from "effect";
-import { Interaction, type Provider, SignInError } from "@mitome/sdk";
+import type { Path, Redacted } from "effect";
+import { Interaction, SignInError } from "@mitome/sdk";
+import type { Provider } from "@mitome/sdk";
 import { joinPath, stateDirectory, stateDirectoryMessage } from "@mitome/sdk/internal";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { ensureDirectory, writePrivateFile } from "./credential-store.js";

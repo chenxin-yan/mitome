@@ -1,29 +1,19 @@
 import { Context, Data, Effect, Predicate, Schema } from "effect";
-import {
-  type AiError,
-  LanguageModel,
-  Prompt,
-  type Response,
-  type Tool,
-  type Toolkit,
-} from "effect/ai";
-import {
-  type ExecutionLimitError,
-  IncompleteStepError,
-  type SessionFencedError,
-  type SessionSaveError,
-  StepProtocolError,
-} from "./errors.js";
-import {
-  dispatch,
-  type LocalCall,
-  type LocalTools,
-  type StepToolResult,
-  type ToolCallRequest,
-  type ToolDecision,
+import { LanguageModel, Prompt } from "effect/ai";
+import type { AiError, Response, Tool, Toolkit } from "effect/ai";
+import { IncompleteStepError, StepProtocolError } from "./errors.js";
+import type { ExecutionLimitError, SessionFencedError, SessionSaveError } from "./errors.js";
+import { dispatch } from "./gate.js";
+import type {
+  LocalCall,
+  LocalTools,
+  StepToolResult,
+  ToolCallRequest,
+  ToolDecision,
 } from "./gate.js";
 import { keepMessage } from "./message.js";
-import { type ExecutionLimits, Turn } from "./turn.js";
+import { Turn } from "./turn.js";
+import type { ExecutionLimits } from "./turn.js";
 
 /** Options for one controlled Step. `R` is what its policy and restrictions need. */
 export interface StepOptions<Tools extends Record<string, Tool.Any>, R = never> {
