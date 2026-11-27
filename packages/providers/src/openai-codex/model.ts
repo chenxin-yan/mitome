@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, Stream } from "effect";
+import { Effect, Layer, Option, Predicate, Stream } from "effect";
 import { Turn } from "@mitome/core";
 import type { TranscriptId } from "@mitome/core";
 import type { AbsolutePath } from "@mitome/core/internal";
@@ -36,7 +36,9 @@ const completeParts = (
         const text = texts.get(part.id) ?? "";
         const openai = part.metadata?.openai;
         output.push(
-          openai == null ? { type: "text", text } : { type: "text", text, metadata: { openai } },
+          Predicate.isNullish(openai)
+            ? { type: "text", text }
+            : { type: "text", text, metadata: { openai } },
         );
         texts.delete(part.id);
         break;
