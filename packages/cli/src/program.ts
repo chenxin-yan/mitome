@@ -13,6 +13,12 @@ const reported = (cause: Cause.Cause<unknown>) =>
   });
 
 /**
+ * A closing terminal sends SIGHUP to its whole process group: shut down as on SIGTERM, within the
+ * grace, instead of dying before cleanup.
+ */
+const hangUp = () => void process.emit("SIGTERM");
+
+/**
  * A command line as the process's program, for `BunRuntime.runMain`: it gets the platform's
  * services and the process's arguments, and stdout carries only what it writes there. Unreported
  * failures and every log go to stderr, so the runtime reports nothing again; it ends with the exit
@@ -24,15 +30,9 @@ export const asProgram = <E>(
   ) => Effect.Effect<void, E, Layer.Success<typeof platform> | Scope.Scope>,
 ): Effect.Effect<void, Error> =>
   Effect.gen(function* () {
-    // A closing terminal sends SIGHUP to its whole process group: shut down as on SIGTERM, within
-    // the grace, instead of dying before cleanup.
     yield* Effect.acquireRelease(
-      Effect.sync(() => {
-        const hangUp = () => void process.emit("SIGTERM");
-        process.on("SIGHUP", hangUp);
-        return hangUp;
-      }),
-      (hangUp) => Effect.sync(() => void process.off("SIGHUP", hangUp)),
+      Effect.sync(() => void process.on("SIGHUP", hangUp)),
+      () => Effect.sync(() => void process.off("SIGHUP", hangUp)),
     );
     yield* run(process.argv.slice(2));
   }).pipe(

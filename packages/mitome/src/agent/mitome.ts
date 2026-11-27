@@ -314,31 +314,39 @@ export interface Configuration<
 
 type Candidate = { readonly provider: AnyProvider; readonly modelId: string };
 
+/** Fails a Model selection, saying why. */
+const selectionFailure = (detail: string) => Effect.fail(new ModelSelectionError({ detail }));
+
 /** The Model one acquisition provisions, if any. A catalog never supplies one. */
 const candidate = Effect.fnUntraced(function* (
   providers: ReadonlyArray<AnyProvider>,
   configured: string | undefined,
   selection: AcquireOptions,
 ): Effect.fn.Return<Candidate | undefined, ModelSelectionError> {
-  const fail = (detail: string) => Effect.fail(new ModelSelectionError({ detail }));
   const declared = providers.map(({ id }) => id).join(", ") || "none";
   const find = (id: string) => providers.find((provider) => provider.id === id);
   if (selection.provider !== undefined && find(selection.provider) === undefined) {
-    return yield* fail(`unknown Provider "${selection.provider}" (declared: ${declared})`);
+    return yield* selectionFailure(
+      `unknown Provider "${selection.provider}" (declared: ${declared})`,
+    );
   }
   if (selection.model !== undefined) {
     const parsed = parseQualifiedModelId(selection.model);
     if (parsed === undefined) {
-      return yield* fail(`"${selection.model}" is not a Qualified Model id (provider/model)`);
+      return yield* selectionFailure(
+        `"${selection.model}" is not a Qualified Model id (provider/model)`,
+      );
     }
     if (selection.provider !== undefined && parsed.providerId !== selection.provider) {
-      return yield* fail(
+      return yield* selectionFailure(
         `Model "${selection.model}" does not belong to Provider "${selection.provider}"`,
       );
     }
     const provider = find(parsed.providerId);
     if (provider === undefined) {
-      return yield* fail(`unknown Provider "${parsed.providerId}" (declared: ${declared})`);
+      return yield* selectionFailure(
+        `unknown Provider "${parsed.providerId}" (declared: ${declared})`,
+      );
     }
     return { provider, modelId: parsed.modelId };
   }
@@ -348,10 +356,10 @@ const candidate = Effect.fnUntraced(function* (
   const parsed = configured === undefined ? undefined : parseQualifiedModelId(configured);
   const provider = parsed && find(parsed.providerId);
   if (parsed === undefined || provider === undefined) {
-    return yield* fail("the Configuration sets no Model; select a Qualified Model id");
+    return yield* selectionFailure("the Configuration sets no Model; select a Qualified Model id");
   }
   if ((selection.provider ?? provider.id) !== provider.id) {
-    return yield* fail(
+    return yield* selectionFailure(
       `the Configuration sets no Model of Provider "${selection.provider}"; select a Qualified Model id`,
     );
   }
@@ -522,6 +530,32 @@ const identityText: TextMapping<string, unknown, never, never, TextMappingError>
         ),
 };
 
+/** The method named, or the only one, of the Provider's `named`. */
+const signingIn = <M extends { readonly name: Method }>(
+  id: string,
+  named: ReadonlyArray<M>,
+  name: Method | undefined,
+) =>
+  Effect.suspend(() => {
+    const method =
+      name === undefined
+        ? named.length === 1
+          ? named[0]
+          : undefined
+        : named.find((candidate) => candidate.name === name);
+    if (method !== undefined) {
+      return Effect.succeed(method);
+    }
+    return Effect.fail(
+      new SignInMethodError({
+        message:
+          named.length === 0
+            ? `${id} has nothing to sign in to`
+            : `${id}: add ${named.map((candidate) => `--method ${candidate.name}`).join(" or ")}`,
+      }),
+    );
+  });
+
 /**
  * Names an Agent with the Providers, Model and shared services it runs with. Every requirement
  * must close here: the Agent's program may need only the provided services, its `Turn` and Turn
@@ -583,31 +617,6 @@ export const make = <
     ids.add(provider.id);
     methods.set(provider.id, provider.methods);
   }
-  // The method named, or the only one, of the Provider's `named`.
-  const signingIn = <M extends { readonly name: Method }>(
-    id: string,
-    named: ReadonlyArray<M>,
-    name: Method | undefined,
-  ) =>
-    Effect.suspend(() => {
-      const method =
-        name === undefined
-          ? named.length === 1
-            ? named[0]
-            : undefined
-          : named.find((candidate) => candidate.name === name);
-      if (method !== undefined) {
-        return Effect.succeed(method);
-      }
-      return Effect.fail(
-        new SignInMethodError({
-          message:
-            named.length === 0
-              ? `${id} has nothing to sign in to`
-              : `${id}: add ${named.map((candidate) => `--method ${candidate.name}`).join(" or ")}`,
-        }),
-      );
-    });
   if (model !== undefined) {
     const parsed = parseQualifiedModelId(model);
     if (parsed === undefined || !ids.has(parsed.providerId)) {

@@ -229,6 +229,42 @@ const startedAs = process.env.MITOME_COMMAND ?? shellCommand(["bun", process.arg
 const signInCommand = (id: string) => `${startedAs} auth login ${id}`;
 
 /**
+ * One line per Provider, aligned: its state, the method and source of a ready credential, else
+ * the command that signs in, if it has a method to sign in by. Where it is kept is shown only
+ * when one Provider was asked for.
+ */
+const statusLines = (shown: ReadonlyArray<Mitome.ProviderCredential>, one: boolean) => {
+  const width = Math.max(...shown.map(({ id }) => id.length)) + 3;
+  return shown.map(({ id, ready, method, source, where, problem, methods }) =>
+    [
+      id.padEnd(width),
+      (ready ? "ready" : problem === undefined ? "missing" : "unusable").padEnd(9),
+      ready
+        ? `${(method ?? "").padEnd(8)}${[source, one ? where : undefined].filter(Predicate.isNotUndefined).join("  ")}`
+        : (problem ?? (methods.length > 0 ? signInCommand(id) : "")),
+    ]
+      .join("")
+      .trimEnd(),
+  );
+};
+
+/** One choice of a list on the terminal; none made is the command's failure. */
+const pick = <A>(message: string, choices: ReadonlyArray<{ title: string; value: A }>) =>
+  Prompt.run(Prompt.Select({ message, choices })).pipe(
+    Effect.mapError(() => userError("Nothing chosen.")),
+  );
+
+/** A sign-in that fails, as the command's failure: its exit status kept, if it has one. */
+const failed = (cause: Error) => {
+  // A sign-in that ran a program fails with its exit status; the command exits with it, but
+  // never with success or a status the system would truncate.
+  const status = Runtime.getErrorExitCode(cause);
+  return Object.assign(userError(describe(cause)), {
+    [Runtime.errorExitCode]: Number.isInteger(status) && status >= 1 && status <= 255 ? status : 1,
+  });
+};
+
+/**
  * The terminal's command line for one Configuration: with no subcommand the terminal itself;
  * `run`, `providers` and `auth status|login|logout`. It reads its arguments from `args` and needs
  * the platform's services; `terminal` runs it as a program.
@@ -477,26 +513,6 @@ export const terminalCli = <
       `Unknown Provider "${id}"; declared: ${declared.map((p) => p.id).join(", ") || "none"}`,
     );
 
-  /**
-   * One line per Provider, aligned: its state, the method and source of a ready credential, else
-   * the command that signs in, if it has a method to sign in by. Where it is kept is shown only
-   * when one Provider was asked for.
-   */
-  const statusLines = (shown: ReadonlyArray<Mitome.ProviderCredential>, one: boolean) => {
-    const width = Math.max(...shown.map(({ id }) => id.length)) + 3;
-    return shown.map(({ id, ready, method, source, where, problem, methods }) =>
-      [
-        id.padEnd(width),
-        (ready ? "ready" : problem === undefined ? "missing" : "unusable").padEnd(9),
-        ready
-          ? `${(method ?? "").padEnd(8)}${[source, one ? where : undefined].filter(Predicate.isNotUndefined).join("  ")}`
-          : (problem ?? (methods.length > 0 ? signInCommand(id) : "")),
-      ]
-        .join("")
-        .trimEnd(),
-    );
-  };
-
   /** Each Provider's credential, or the named one's. */
   const authStatus = (providerId: Option.Option<string>) =>
     Effect.gen(function* () {
@@ -547,10 +563,6 @@ export const terminalCli = <
       }
       // Read only when a list shows it.
       const credentials = yield* Effect.cached(configuration.credentials);
-      const pick = <A>(message: string, choices: ReadonlyArray<{ title: string; value: A }>) =>
-        Prompt.run(Prompt.Select({ message, choices })).pipe(
-          Effect.mapError(() => userError("Nothing chosen.")),
-        );
       const eligible = declared.filter((candidate) => offered(candidate).length > 0);
       const states = found === undefined && eligible.length > 1 ? yield* credentials : [];
       const provider =
@@ -587,17 +599,6 @@ export const terminalCli = <
         ),
       };
     });
-
-  /** A sign-in that fails, as the command's failure: its exit status kept, if it has one. */
-  const failed = (cause: Error) => {
-    // A sign-in that ran a program fails with its exit status; the command exits with it, but
-    // never with success or a status the system would truncate.
-    const status = Runtime.getErrorExitCode(cause);
-    return Object.assign(userError(describe(cause)), {
-      [Runtime.errorExitCode]:
-        Number.isInteger(status) && status >= 1 && status <= 255 ? status : 1,
-    });
-  };
 
   /**
    * Signs in to the chosen Provider by the chosen method, asking the person on the terminal, or
