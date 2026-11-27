@@ -30,14 +30,17 @@ describe("configDirectory", () => {
       configDirectory({ MITOME_HOME: "/repo/.dev-home", XDG_CONFIG_HOME: "/xdg" }, "linux"),
     ).toBe("/repo/.dev-home");
     expect(
-      configDirectory({ MITOME_HOME: "C:\\repo\\.dev-home", APPDATA: "C:\\appdata" }, "win32"),
-    ).toBe("C:\\repo\\.dev-home");
+      configDirectory(
+        { MITOME_HOME: String.raw`C:\repo\.dev-home`, APPDATA: String.raw`C:\appdata` },
+        "win32",
+      ),
+    ).toBe(String.raw`C:\repo\.dev-home`);
   });
 
   it("takes a relative MITOME_HOME from the current directory", () => {
     expect(configDirectory({ MITOME_HOME: "mitome" }, "linux", "/work")).toBe("/work/mitome");
-    expect(configDirectory({ MITOME_HOME: "mitome" }, "win32", "C:\\work")).toBe(
-      "C:\\work\\mitome",
+    expect(configDirectory({ MITOME_HOME: "mitome" }, "win32", String.raw`C:\work`)).toBe(
+      String.raw`C:\work\mitome`,
     );
   });
 
@@ -45,9 +48,12 @@ describe("configDirectory", () => {
     expect(configDirectory({ XDG_CONFIG_HOME: "/xdg", HOME: "/home/alice" }, "linux")).toBe(
       join("/xdg", "mitome"),
     );
-    expect(configDirectory({ XDG_CONFIG_HOME: "C:\\xdg", APPDATA: "C:\\appdata" }, "win32")).toBe(
-      "C:\\xdg\\mitome",
-    );
+    expect(
+      configDirectory(
+        { XDG_CONFIG_HOME: String.raw`C:\xdg`, APPDATA: String.raw`C:\appdata` },
+        "win32",
+      ),
+    ).toBe(String.raw`C:\xdg\mitome`);
   });
 
   it("ignores a relative XDG_CONFIG_HOME, HOME or APPDATA", () => {
@@ -56,15 +62,15 @@ describe("configDirectory", () => {
     );
     expect(configDirectory({ HOME: "alice" }, "linux")).toBeUndefined();
     // On the current drive: another place from another drive.
-    expect(configDirectory({ XDG_CONFIG_HOME: "/xdg", APPDATA: "C:\\appdata" }, "win32")).toBe(
-      "C:\\appdata\\mitome",
-    );
+    expect(
+      configDirectory({ XDG_CONFIG_HOME: "/xdg", APPDATA: String.raw`C:\appdata` }, "win32"),
+    ).toBe(String.raw`C:\appdata\mitome`);
     expect(configDirectory({ APPDATA: "appdata" }, "win32")).toBeUndefined();
   });
 
   it("uses APPDATA on Windows and HOME on Unix", () => {
-    expect(configDirectory({ APPDATA: "C:\\appdata", HOME: "/home/alice" }, "win32")).toBe(
-      "C:\\appdata\\mitome",
+    expect(configDirectory({ APPDATA: String.raw`C:\appdata`, HOME: "/home/alice" }, "win32")).toBe(
+      String.raw`C:\appdata\mitome`,
     );
     expect(configDirectory({ HOME: "/home/alice" }, "linux")).toBe(
       join("/home/alice", ".config", "mitome"),
@@ -105,16 +111,20 @@ describe("configuredPath", () => {
 
   it("takes on Windows only a path with a drive or a UNC root", () => {
     for (const qualified of [
-      "C:\\mitome\\auth.json",
+      String.raw`C:\mitome\auth.json`,
       "C:/mitome/auth.json",
-      "\\\\server\\share\\auth.json",
+      String.raw`\\server\share\auth.json`,
       "//server/share/auth.json",
     ]) {
       expect(configuredPath(qualified, "win32")).toBe(qualified);
     }
     expect(configuredPath("~/mitome", "win32")).toBe(win32.join(homedir(), "mitome"));
     // Each of these is on the current drive, or relative to it: another place from another drive.
-    for (const driveRelative of ["/var/mitome/auth.json", "\\mitome\\auth.json", "C:auth.json"]) {
+    for (const driveRelative of [
+      "/var/mitome/auth.json",
+      String.raw`\mitome\auth.json`,
+      "C:auth.json",
+    ]) {
       expect(() => configuredPath(driveRelative, "win32")).toThrow(
         new TypeError(`"${driveRelative}" must be an absolute path or start with ~/`),
       );
@@ -128,22 +138,30 @@ describe("stateDirectory", () => {
       stateDirectory({ MITOME_HOME: "/repo/.dev-home", XDG_STATE_HOME: "/xdg" }, "linux"),
     ).toBe("/repo/.dev-home");
     expect(
-      stateDirectory({ MITOME_HOME: "C:\\repo\\.dev-home", LOCALAPPDATA: "C:\\local" }, "win32"),
-    ).toBe("C:\\repo\\.dev-home");
+      stateDirectory(
+        { MITOME_HOME: String.raw`C:\repo\.dev-home`, LOCALAPPDATA: String.raw`C:\local` },
+        "win32",
+      ),
+    ).toBe(String.raw`C:\repo\.dev-home`);
   });
 
   it("takes a relative MITOME_HOME from the current directory", () => {
     expect(stateDirectory({ MITOME_HOME: "mitome" }, "linux", "/work")).toBe("/work/mitome");
-    expect(stateDirectory({ MITOME_HOME: "mitome" }, "win32", "C:\\work")).toBe("C:\\work\\mitome");
+    expect(stateDirectory({ MITOME_HOME: "mitome" }, "win32", String.raw`C:\work`)).toBe(
+      String.raw`C:\work\mitome`,
+    );
   });
 
   it("uses XDG_STATE_HOME before every platform fallback", () => {
     expect(stateDirectory({ XDG_STATE_HOME: "/xdg", HOME: "/home/alice" }, "linux")).toBe(
       join("/xdg", "mitome"),
     );
-    expect(stateDirectory({ XDG_STATE_HOME: "C:\\xdg", LOCALAPPDATA: "C:\\local" }, "win32")).toBe(
-      "C:\\xdg\\mitome",
-    );
+    expect(
+      stateDirectory(
+        { XDG_STATE_HOME: String.raw`C:\xdg`, LOCALAPPDATA: String.raw`C:\local` },
+        "win32",
+      ),
+    ).toBe(String.raw`C:\xdg\mitome`);
   });
 
   it("ignores a relative XDG_STATE_HOME, HOME or LOCALAPPDATA", () => {
@@ -151,19 +169,23 @@ describe("stateDirectory", () => {
       "/home/alice/.local/state/mitome",
     );
     expect(stateDirectory({ HOME: "alice" }, "linux")).toBeUndefined();
-    expect(stateDirectory({ XDG_STATE_HOME: "/xdg", LOCALAPPDATA: "C:\\local" }, "win32")).toBe(
-      "C:\\local\\mitome",
-    );
+    expect(
+      stateDirectory({ XDG_STATE_HOME: "/xdg", LOCALAPPDATA: String.raw`C:\local` }, "win32"),
+    ).toBe(String.raw`C:\local\mitome`);
     expect(stateDirectory({ LOCALAPPDATA: "local" }, "win32")).toBeUndefined();
   });
 
   it("uses LOCALAPPDATA on Windows and HOME on Unix, never the config variables", () => {
     expect(
       stateDirectory(
-        { LOCALAPPDATA: "C:\\local", APPDATA: "C:\\appdata", HOME: "/home/alice" },
+        {
+          LOCALAPPDATA: String.raw`C:\local`,
+          APPDATA: String.raw`C:\appdata`,
+          HOME: "/home/alice",
+        },
         "win32",
       ),
-    ).toBe("C:\\local\\mitome");
+    ).toBe(String.raw`C:\local\mitome`);
     expect(stateDirectory({ XDG_CONFIG_HOME: "/xdg", HOME: "/home/alice" }, "linux")).toBe(
       join("/home/alice", ".local", "state", "mitome"),
     );
@@ -181,6 +203,6 @@ describe("stateDirectory", () => {
 
   it("returns undefined when no state root is set", () => {
     expect(stateDirectory({}, "linux")).toBeUndefined();
-    expect(stateDirectory({ APPDATA: "C:\\appdata" }, "win32")).toBeUndefined();
+    expect(stateDirectory({ APPDATA: String.raw`C:\appdata` }, "win32")).toBeUndefined();
   });
 });
