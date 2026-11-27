@@ -1,4 +1,4 @@
-import { Effect, type Scope } from "effect";
+import type { Effect, Scope } from "effect";
 import type {
   SessionBusyError,
   SessionFencedError,

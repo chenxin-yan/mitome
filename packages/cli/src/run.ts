@@ -1,5 +1,7 @@
-import { type Agent, type Mitome, Provider, TranscriptId } from "@mitome/core";
-import { Console, Effect, Option, Predicate, type Scope, Stdio, Stream } from "effect";
+import { TranscriptId } from "@mitome/core";
+import type { Agent, Mitome, Provider } from "@mitome/core";
+import { Console, Effect, Option, Predicate, Stdio, Stream } from "effect";
+import type { Scope } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import { signInCommand } from "./auth.js";
 import type { CommandLineHost } from "./cli.js";

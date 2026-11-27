@@ -1,5 +1,6 @@
 import { Effect, Option, Schedule, Schema, Stream } from "effect";
-import { AiError, LanguageModel } from "effect/ai";
+import type { LanguageModel } from "effect/ai";
+import { AiError } from "effect/ai";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { originator } from "./constants.js";
 import { CredentialStore } from "./credential-store.js";
@@ -13,10 +14,10 @@ import {
   requestFor,
   toolChoiceFor,
   unsupportedInput,
-  type WireToolChoice,
 } from "./request.js";
+import type { WireToolChoice } from "./request.js";
 import { decodeStream } from "./sse.js";
-import { type OAuthCredential } from "./types.js";
+import type { OAuthCredential } from "./types.js";
 
 const requestRetrySchedule = Schedule.exponential("100 millis").pipe(Schedule.upTo({ times: 2 }));
 

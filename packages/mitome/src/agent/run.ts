@@ -1,23 +1,17 @@
-import {
-  Context,
-  Effect,
-  Exit,
-  Fiber,
-  FiberSet,
-  Predicate,
-  Scope,
-  Struct,
-  type Types,
-} from "effect";
-import { Prompt, type Tool, Toolkit } from "effect/ai";
+import { Context, Effect, Exit, Fiber, FiberSet, Predicate, Scope, Struct } from "effect";
+import type { Types } from "effect";
+import { Prompt, Toolkit } from "effect/ai";
+import type { Tool } from "effect/ai";
 import { SessionReleasedError } from "../session/errors.js";
 import { localTools, withoutApprover } from "../session/gate.js";
 import { make } from "../session/session.js";
-import { loop, step, type StepOptions } from "../session/step.js";
+import { loop, step } from "../session/step.js";
+import type { StepOptions } from "../session/step.js";
 import { Turn } from "../session/turn.js";
 import { CommandFailedError, CommandNotFoundError, TranscriptSelectionError } from "./errors.js";
 import type * as Command from "./command.js";
-import { type AnyOptions, checkClashes, checkParts, isSetup } from "./internal.js";
+import { checkClashes, checkParts, isSetup } from "./internal.js";
+import type { AnyOptions } from "./internal.js";
 import type * as Extension from "./extension.js";
 import type { SessionOptions } from "./session.js";
 import { Transcripts } from "./transcripts.js";

@@ -1,4 +1,5 @@
-import { Formatter, Predicate, type PlatformError } from "effect";
+import { Formatter, Predicate } from "effect";
+import type { PlatformError } from "effect";
 import { CliError } from "effect/cli";
 
 /** Why something failed, for a one-line diagnostic. */

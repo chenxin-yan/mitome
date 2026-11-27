@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { Schema } from "effect";
 import { catalogVersions, knownModelIds } from "../packages/create-mitome/src/model-hints.ts";
-import { checkArchives, type ReleasePackage, releasePackages } from "./release.ts";
+import { checkArchives, releasePackages } from "./release.ts";
+import type { ReleasePackage } from "./release.ts";
 
 const rootDirectory = resolve(import.meta.dir, "..");
 const packages = releasePackages();

@@ -1,7 +1,9 @@
 import { Effect, Layer, Option, Stream } from "effect";
-import { type TranscriptId, Turn } from "@mitome/core";
+import { Turn } from "@mitome/core";
+import type { TranscriptId } from "@mitome/core";
 import type { AbsolutePath } from "@mitome/core/internal";
-import { AiError, LanguageModel, Response } from "effect/ai";
+import type { AiError, Response } from "effect/ai";
+import { LanguageModel } from "effect/ai";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { oauth } from "./constants.js";
 import { CredentialStore, fsCredentialStoreLayer } from "./credential-store.js";
@@ -9,7 +11,7 @@ import { credentialError } from "./request.js";
 import { rejectingModelRedirects } from "../shared/model-http-client.js";
 import { platformLayer } from "../shared/platform.js";
 import { streamText } from "./transport.js";
-import { type CodexOptions } from "./types.js";
+import type { CodexOptions } from "./types.js";
 
 /**
  * Folds the complete Codex stream into non-streaming response parts, keeping reasoning, Tool

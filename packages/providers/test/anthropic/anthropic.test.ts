@@ -35,7 +35,8 @@ import {
   Stream,
   ConfigProvider,
 } from "effect";
-import { LanguageModel, type Response as AiResponse, Tool, Toolkit } from "effect/ai";
+import { LanguageModel, Tool, Toolkit } from "effect/ai";
+import type { Response as AiResponse } from "effect/ai";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import { Interaction, Provider } from "@mitome/core";
 import { AbsolutePath } from "@mitome/core/internal";

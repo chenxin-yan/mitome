@@ -2,26 +2,24 @@
 // service's duplicate context/error diagnostics are skipped here.
 // oxlint-disable-next-line jsdoc/check-tag-names
 /** @effect-diagnostics missingEffectContext:skip-file missingEffectError:skip-file missingLayerContext:skip-file */
-import { Context, Data, Effect, Schema, type Scope, type Types } from "effect";
-import { type AiError, LanguageModel, Tool, Toolkit } from "effect/ai";
-import {
-  Agent,
-  Command,
-  type CommandFailedError,
-  type EntryId,
-  type CommandNotFoundError,
-  Extension,
-  Session,
-  type SessionBusyError,
-  type SessionFencedError,
-  type SessionReleasedError,
-  type SessionSaveError,
-  type TextMappingError,
-  type ToolRegistrationError,
-  type TranscriptError,
-  type TranscriptSelectionError,
-  Turn,
-  type TurnId,
+import { Context, Data, Effect, Schema } from "effect";
+import type { Scope, Types } from "effect";
+import { LanguageModel, Tool, Toolkit } from "effect/ai";
+import type { AiError } from "effect/ai";
+import { Agent, Command, Extension, Session, Turn } from "../../src/index.js";
+import type {
+  CommandFailedError,
+  EntryId,
+  CommandNotFoundError,
+  SessionBusyError,
+  SessionFencedError,
+  SessionReleasedError,
+  SessionSaveError,
+  TextMappingError,
+  ToolRegistrationError,
+  TranscriptError,
+  TranscriptSelectionError,
+  TurnId,
 } from "../../src/index.js";
 
 const exact = <X, Y>(equal: Types.Equals<X, Y>) => equal;

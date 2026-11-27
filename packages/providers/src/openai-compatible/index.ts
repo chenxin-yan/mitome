@@ -7,12 +7,8 @@
 import { OpenAiClient, OpenAiLanguageModel } from "@effect/ai-openai-compat";
 import { Layer } from "effect";
 import { Provider } from "@mitome/core";
-import {
-  apiKeyClientLayer,
-  type ApiKey,
-  apiKeyStatus,
-  apiKeyMethods,
-} from "../shared/api-key-client.js";
+import { apiKeyClientLayer, apiKeyStatus, apiKeyMethods } from "../shared/api-key-client.js";
+import type { ApiKey } from "../shared/api-key-client.js";
 
 export { MissingCredentialError } from "../shared/api-key-client.js";
 

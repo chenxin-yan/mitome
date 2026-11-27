@@ -1,5 +1,7 @@
-import { type Cause, Clock, Effect, Option, Schema } from "effect";
-import { FetchHttpClient, HttpClient, HttpClientRequest, type HttpClientError } from "effect/http";
+import { Clock, Effect, Option, Schema } from "effect";
+import type { Cause } from "effect";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import type { HttpClientError } from "effect/http";
 
 /** The tokens a token endpoint answered with; each one it left out keeps its stored value. */
 export interface OAuthToken {

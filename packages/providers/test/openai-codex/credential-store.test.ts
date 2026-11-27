@@ -10,7 +10,7 @@ import {
   fsCredentialStoreLayer,
   loadCredential,
 } from "../../src/openai-codex/credential-store.js";
-import { type OAuthCredential } from "../../src/openai-codex/types.js";
+import type { OAuthCredential } from "../../src/openai-codex/types.js";
 import { platformLayer } from "../../src/shared/platform.js";
 import { AbsolutePath } from "@mitome/core/internal";
 

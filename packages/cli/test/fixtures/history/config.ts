@@ -6,15 +6,14 @@ import { Effect, Layer, Stream } from "effect";
 import { LanguageModel } from "effect/ai";
 import {
   Agent,
-  type EntryId,
   Mitome,
   Provider,
-  type Session,
   SessionSaveError,
   TranscriptError,
   TranscriptId,
   Transcripts,
 } from "@mitome/core";
+import type { EntryId, Session } from "@mitome/core";
 
 /** One store's conversations by id, and the one most recently written under each scope. */
 interface Store {

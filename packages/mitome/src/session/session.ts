@@ -10,8 +10,10 @@ import {
 } from "./errors.js";
 import { EntryId, TranscriptId } from "./ids.js";
 import { keepMessage } from "./message.js";
-import { type TurnControl, TurnControlId } from "./step.js";
-import { type ExecutionLimits, invalidLimits, Turn, TurnId } from "./turn.js";
+import { TurnControlId } from "./step.js";
+import type { TurnControl } from "./step.js";
+import { invalidLimits, Turn, TurnId } from "./turn.js";
+import type { ExecutionLimits } from "./turn.js";
 
 /** The Messages committed together, under the Entry the conversation continued from. */
 export interface Entry {
