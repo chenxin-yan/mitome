@@ -5,13 +5,15 @@ describe("shellQuote", () => {
   it("leaves a word bare when the shell reads it as one, and quotes any other", () => {
     expect(shellQuote("/usr/local/bin/mitome", "posix")).toBe("/usr/local/bin/mitome");
     expect(shellQuote("/opt/my tools/it's/mitome", "posix")).toBe(
-      "'/opt/my tools/it'\\''s/mitome'",
+      String.raw`'/opt/my tools/it'\''s/mitome'`,
     );
     // PowerShell runs only a bare first word as a command.
     expect(shellQuote("mitome", "powershell")).toBe("mitome");
-    expect(shellQuote("C:\\Users\\me\\index.ts", "powershell")).toBe("C:\\Users\\me\\index.ts");
-    expect(shellQuote("C:\\Program Files\\it's\\mitome.exe", "powershell")).toBe(
-      "'C:\\Program Files\\it''s\\mitome.exe'",
+    expect(shellQuote(String.raw`C:\Users\me\index.ts`, "powershell")).toBe(
+      String.raw`C:\Users\me\index.ts`,
+    );
+    expect(shellQuote(String.raw`C:\Program Files\it's\mitome.exe`, "powershell")).toBe(
+      String.raw`'C:\Program Files\it''s\mitome.exe'`,
     );
     // PowerShell also ends a single-quoted string at a typographic single quote.
     expect(shellQuote("C:\\Users\\O\u2018\u2019\u201a\u201bBrien\\mitome.exe", "powershell")).toBe(
@@ -29,8 +31,8 @@ describe("shellCommand", () => {
     expect(shellCommand(["mitome", "--config", "C:/My Agent"], "powershell")).toBe(
       "mitome '--config' 'C:/My Agent'",
     );
-    expect(shellCommand(["bun", "C:\\My Agent\\index.ts"], "powershell")).toBe(
-      "bun 'C:\\My Agent\\index.ts'",
+    expect(shellCommand(["bun", String.raw`C:\My Agent\index.ts`], "powershell")).toBe(
+      String.raw`bun 'C:\My Agent\index.ts'`,
     );
     expect(shellCommand(["mitome", "--config", "/my agent"], "posix")).toBe(
       "mitome --config '/my agent'",
