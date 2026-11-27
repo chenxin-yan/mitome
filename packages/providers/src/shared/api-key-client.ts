@@ -122,7 +122,7 @@ const namedStatus = (name: string): Effect.Effect<Provider.CredentialStatus> =>
     return { ready: false };
   }).pipe(
     Effect.catch((error) =>
-      Effect.succeed({ ready: false, problem: error.message.replace(/\s+/g, " ") }),
+      Effect.succeed({ ready: false, problem: error.message.replaceAll(/\s+/g, " ") }),
     ),
     Effect.provide(platformLayer),
   );
