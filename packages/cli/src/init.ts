@@ -6,10 +6,10 @@ import {
   customModel,
   knownModelIds,
   modelChoices,
-  type ProviderChoice,
   providerChoices,
   validateModelId,
 } from "create-mitome/template";
+import type { ProviderChoice } from "create-mitome/template";
 import { describe, runtimeError, userError } from "./errors.js";
 import {
   bunInstallerEnv,

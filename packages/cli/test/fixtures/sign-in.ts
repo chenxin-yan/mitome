@@ -5,7 +5,8 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { Effect, Runtime } from "effect";
-import { Interaction, type Provider, SignInError } from "@mitome/sdk";
+import { Interaction, SignInError } from "@mitome/sdk";
+import type { Provider } from "@mitome/sdk";
 import { record } from "./record.ts";
 
 const marker = () => process.env.MITOME_FIXTURE_SIGN_IN ?? "";

@@ -7,31 +7,21 @@
 import {
   EntryId,
   MessageJson,
-  type Session,
   SessionSaveError,
   TranscriptError,
   TranscriptId,
   Transcripts,
-  type TranscriptsService,
 } from "@mitome/sdk";
+import type { Session, TranscriptsService } from "@mitome/sdk";
 import {
-  type AbsolutePath,
   configuredPath,
   joinPath,
   stateDirectory,
   stateDirectoryMessage,
 } from "@mitome/sdk/internal";
-import {
-  Clock,
-  Effect,
-  FileSystem,
-  Layer,
-  Option,
-  Path,
-  type PlatformError,
-  Schema,
-  Struct,
-} from "effect";
+import type { AbsolutePath } from "@mitome/sdk/internal";
+import { Clock, Effect, FileSystem, Layer, Option, Path, Schema, Struct } from "effect";
+import type { PlatformError } from "effect";
 import { platformLayer } from "./platform.js";
 
 const Header = Schema.Struct({

@@ -1,4 +1,5 @@
-import { Interaction, InteractionError, type Mitome, Provider } from "@mitome/sdk";
+import { Interaction, InteractionError, Provider } from "@mitome/sdk";
+import type { Mitome } from "@mitome/sdk";
 import {
   Cause,
   Console,

@@ -1,5 +1,6 @@
 import * as BunServices from "@effect/platform-bun/BunServices";
-import { Cause, Effect, Layer, Logger, Runtime, type Scope } from "effect";
+import { Cause, Effect, Layer, Logger, Runtime } from "effect";
+import type { Scope } from "effect";
 import { CliOutput } from "effect/cli";
 
 const platform = Layer.merge(BunServices.layer, CliOutput.layer(CliOutput.defaultFormatter()));

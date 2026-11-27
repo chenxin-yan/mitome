@@ -1,7 +1,8 @@
 // Compile-only fixture: the @ts-expect-error lines are the negative controls.
 import { Console } from "effect";
 import { Command } from "effect/cli";
-import { type CommandLineHost, cli } from "../src/cli.ts";
+import { cli } from "../src/cli.ts";
+import type { CommandLineHost } from "../src/cli.ts";
 import { run } from "../src/run.ts";
 import { config } from "./fixtures/config/config.ts";
 

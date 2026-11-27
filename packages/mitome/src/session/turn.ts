@@ -1,4 +1,5 @@
-import { Context, type Effect, Schema, Struct } from "effect";
+import { Context, Schema, Struct } from "effect";
+import type { Effect } from "effect";
 import type { Prompt } from "effect/ai";
 import type { SessionFencedError, SessionReleasedError, SessionSaveError } from "./errors.js";
 import type { Session } from "./session.js";

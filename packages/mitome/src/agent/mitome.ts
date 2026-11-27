@@ -28,16 +28,19 @@ import type * as Agent from "./agent.js";
 import type { TextMapping } from "./agent.js";
 import type { Result } from "./command.js";
 import {
-  type CommandFailedError,
-  type CommandNotFoundError,
   MitomeClosedError,
   ModelSelectionError,
   SignInMethodError,
   TextMappingError,
-  type TranscriptSelectionError,
+} from "./errors.js";
+import type {
+  CommandFailedError,
+  CommandNotFoundError,
+  TranscriptSelectionError,
 } from "./errors.js";
 import type * as Extension from "./extension.js";
-import { type AnyOptions, QualifiedModelIdSchema } from "./internal.js";
+import { QualifiedModelIdSchema } from "./internal.js";
+import type { AnyOptions } from "./internal.js";
 import { agentSession } from "./run.js";
 import type { make as makeSession, Session, SessionOptions } from "./session.js";
 import { Transcripts } from "./transcripts.js";
