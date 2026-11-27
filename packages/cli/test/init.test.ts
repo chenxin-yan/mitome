@@ -603,7 +603,7 @@ describe("writeConfiguration", () => {
     const home = freshHome();
     await mkdir(home, { recursive: true });
     const intruded = racing(plan, () => writeFileSync(join(home, "index.ts"), "hand-written\n"));
-    await expect(runWriteConfiguration(home, intruded)).rejects.toThrow();
+    await expect(runWriteConfiguration(home, intruded)).rejects.toHaveProperty("code", "EEXIST");
     expect(await readdir(home)).toEqual(["index.ts"]);
     expect(await readFile(join(home, "index.ts"), "utf8")).toBe("hand-written\n");
   });
@@ -613,7 +613,7 @@ describe("writeConfiguration", () => {
     const link = join(home, "index.ts");
     const target = join(home, "..", "elsewhere.ts");
     const intruded = racing(plan, () => symlinkSync(target, link));
-    await expect(runWriteConfiguration(home, intruded)).rejects.toThrow();
+    await expect(runWriteConfiguration(home, intruded)).rejects.toHaveProperty("code", "EEXIST");
     // The directory it created now holds another process's entry, so it stays with only that.
     expect(await readdir(home)).toEqual(["index.ts"]);
     expect((await lstat(link)).isSymbolicLink()).toBe(true);
@@ -626,7 +626,9 @@ describe("writeConfiguration", () => {
     const home = join(parent, "mitome");
     const interruption = new AbortController();
     const interrupted = racing(plan, () => interruption.abort());
-    await expect(runWriteConfiguration(home, interrupted, interruption.signal)).rejects.toThrow();
+    await expect(runWriteConfiguration(home, interrupted, interruption.signal)).rejects.toThrow(
+      "All fibers interrupted without error",
+    );
     expect(existsSync(parent)).toBe(false);
   });
 

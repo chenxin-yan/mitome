@@ -97,12 +97,12 @@ test("tarballs must match the cohort and resolve workspace protocols", () => {
     pack(transcripts.version, "1.0.0");
     expect(() => checkArchives([transcripts], archives)).not.toThrow();
     pack("9.9.9", "1.0.0");
-    expect(() => checkArchives([transcripts], archives)).toThrow();
+    expect(() => checkArchives([transcripts], archives)).toThrow(assert.AssertionError);
     pack(transcripts.version, "catalog:");
     expect(() => checkArchives([transcripts], archives)).toThrow("retains workspace protocols");
     pack(transcripts.version, "1.0.0");
     writeFileSync(join(archives, "unexpected.tgz"), "unexpected");
-    expect(() => checkArchives([transcripts], archives)).toThrow();
+    expect(() => checkArchives([transcripts], archives)).toThrow(assert.AssertionError);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
