@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { describe, expect, it } from "@effect/vitest";
+import { compilerOutput } from "../support/compiler.js";
 
 const packageDirectory = fileURLToPath(new URL("../..", import.meta.url));
 const tsc = join(
@@ -59,11 +60,9 @@ const tsconfig = {
 
 // tsc prints diagnostics on stdout, which the rejection's own message leaves out.
 const compile = (project: string) =>
-  promisify(execFile)(process.execPath, [tsc, "-p", project]).catch(
-    (error: { readonly stdout: string; readonly stderr: string }) => {
-      throw new Error(`tsc failed:\n${error.stdout}${error.stderr}`);
-    },
-  );
+  promisify(execFile)(process.execPath, [tsc, "-p", project]).catch((cause: unknown) => {
+    throw new Error(`tsc failed:\n${compilerOutput(cause)}`);
+  });
 
 describe("declarations of a consumer of the built package", () => {
   it("name the types of an Agent without a program and of helpers generic in an Agent", async () => {
