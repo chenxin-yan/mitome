@@ -393,7 +393,7 @@ describe("mitome providers and auth", () => {
       expect(missing.logs.split("\n")).toEqual([
         // It has no method to sign in by, so no command does.
         "scripted   missing",
-        expect.stringMatching(/^stub       missing  bun \S+ auth login stub$/),
+        expect.stringMatching(/^stub {7}missing {2}bun \S+ auth login stub$/),
       ]);
       process.env.FIXTURE_API_KEY = "secret-value";
       const present = yield* cli(["auth", "status", "scripted"]);
@@ -635,7 +635,7 @@ describe("mitome providers and auth", () => {
             return [missing, unready, present, login, logout, other, failed, absent] as const;
           },
         ).pipe(Effect.ensuring(restore));
-        expect(missing.logs).toMatch(/^anthropic   missing  bun \S+ auth login anthropic$/);
+        expect(missing.logs).toMatch(/^anthropic {3}missing {2}bun \S+ auth login anthropic$/);
         // Starting without a credential says what is missing, then the command that signs in.
         expect(unready.errors).toMatch(
           /Anthropic profile "mitome" is not signed in\. Run: bun \S+ auth login anthropic/,

@@ -144,7 +144,7 @@ export const localTools = Effect.fnUntraced(function* <
 export const withoutApprover = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
   Effect.provideService(effect, Approver, undefined);
 
-// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- the fields of a record not yet checked, which can hold anything
+// oxlint-disable-next-line quality/no-unsafe-dictionary-type -- the fields of a record not yet checked, which can hold anything
 type Fields = Readonly<Record<string, unknown>>;
 
 /** Whether `Schema.Json` reads `value` field by field: a record whose prototype has no prototype. */
