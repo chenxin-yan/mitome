@@ -42,4 +42,6 @@ const init = Command.make(
 
 export const runInit = Command.runWith(init, { version: cliPackage.version });
 
-if (import.meta.main) asProgram(runInit).pipe(BunRuntime.runMain);
+if (import.meta.main) {
+  asProgram(runInit).pipe(BunRuntime.runMain);
+}

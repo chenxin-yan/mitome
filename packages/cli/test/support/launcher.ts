@@ -15,7 +15,9 @@ export const realNode = () => {
       ["--print", "process.versions.bun ? '' : process.execPath"],
       { encoding: "utf8" },
     );
-    if (probe.status === 0 && probe.stdout.trim() !== "") return probe.stdout.trim();
+    if (probe.status === 0 && probe.stdout.trim() !== "") {
+      return probe.stdout.trim();
+    }
   }
   throw new Error("The launcher tests need Node on PATH");
 };

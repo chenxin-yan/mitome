@@ -61,7 +61,9 @@ const run = (args: ReadonlyArray<string>, stdin?: string) => start(args, stdin).
 
 const until = async (event: string) => {
   for (let attempt = 0; attempt < 500; attempt++) {
-    if ((await events().catch((): Array<string> => [])).includes(event)) return;
+    if ((await events().catch((): Array<string> => [])).includes(event)) {
+      return;
+    }
     await delay(10);
   }
   throw new Error(`Timed out waiting for ${event}`);
@@ -291,8 +293,11 @@ describe("mitome", () => {
       await writeFile(log, "");
       const { child, result } = start(["run", "--config", fixture, "wait"], "", {}, group);
       await until("turn:wait");
-      if (group) process.kill(-child.pid!, signal);
-      else child.kill(signal);
+      if (group) {
+        process.kill(-child.pid!, signal);
+      } else {
+        child.kill(signal);
+      }
       // `close` waits for every holder of the inherited pipes, so the program has exited too.
       const { code, stdout } = await result;
       expect(code).toBe(130);
@@ -357,8 +362,11 @@ describe.skipIf(process.platform === "win32")("mitome auth with Anthropic's ant"
     let pid: number | undefined;
     for (let attempt = 0; attempt < 500 && pid === undefined; attempt++) {
       const text = await readFile(pidFile, "utf8").catch(() => "");
-      if (text.endsWith("\n")) pid = Number(text);
-      else await delay(10);
+      if (text.endsWith("\n")) {
+        pid = Number(text);
+      } else {
+        await delay(10);
+      }
     }
     expect(pid).toBeDefined();
     const alive = () => {
@@ -372,10 +380,14 @@ describe.skipIf(process.platform === "win32")("mitome auth with Anthropic's ant"
     try {
       child.kill("SIGTERM");
       await new Promise((resolve) => child.once("exit", resolve));
-      for (let attempt = 0; attempt < 200 && alive(); attempt++) await delay(10);
+      for (let attempt = 0; attempt < 200 && alive(); attempt++) {
+        await delay(10);
+      }
       expect(alive()).toBe(false);
     } finally {
-      if (alive()) process.kill(pid!, "SIGKILL");
+      if (alive()) {
+        process.kill(pid!, "SIGKILL");
+      }
       await result;
     }
   });
