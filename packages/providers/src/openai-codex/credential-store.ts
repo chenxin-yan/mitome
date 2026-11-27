@@ -138,12 +138,16 @@ const credential = Effect.fnUntraced(function* (
   HttpClient.HttpClient | FileSystem.FileSystem | Path.Path
 > {
   const stored = yield* loadCredential(file);
-  if (yield* usable(stored, rejected)) return stored;
+  if (yield* usable(stored, rejected)) {
+    return stored;
+  }
   return yield* modifyCredential(file, (locked) =>
     Effect.gen(function* () {
       // Interruptible until the exchange is sent: the endpoint may rotate the token from then on.
       const current = yield* Effect.interruptible(credentialFrom(locked));
-      if (yield* Effect.interruptible(usable(current, rejected))) return [locked, current];
+      if (yield* Effect.interruptible(usable(current, rejected))) {
+        return [locked, current];
+      }
       const answer = yield* exchangeToken(tokenUrl, {
         grant_type: "refresh_token",
         refresh_token: current.refresh,

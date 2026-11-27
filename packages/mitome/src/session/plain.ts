@@ -23,7 +23,9 @@ type Fields = Record<string, unknown>;
 
 /** Whether `Schema.Json` reads `value` field by field: a record whose prototype has no prototype. */
 const isRecord = (value: unknown): value is Fields => {
-  if (!Predicate.isObject(value)) return false;
+  if (!Predicate.isObject(value)) {
+    return false;
+  }
   const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === null || Object.getPrototypeOf(prototype) === null;
 };
@@ -46,9 +48,13 @@ const notPlainData = (
       visits.set(field, "done");
       continue;
     }
-    if (field === null || Predicate.isString(field) || Predicate.isBoolean(field)) continue;
+    if (field === null || Predicate.isString(field) || Predicate.isBoolean(field)) {
+      continue;
+    }
     if (Predicate.isNumber(field)) {
-      if (Number.isFinite(field)) continue;
+      if (Number.isFinite(field)) {
+        continue;
+      }
       return { path, found: String(field) };
     }
     if (!Predicate.isObjectOrArray(field)) {
@@ -62,8 +68,12 @@ const notPlainData = (
       return { path, found };
     }
     const visit = visits.get(field);
-    if (visit === "visiting") return { path, found: "a cycle" };
-    if (visit === "done") continue;
+    if (visit === "visiting") {
+      return { path, found: "a cycle" };
+    }
+    if (visit === "done") {
+      continue;
+    }
     const fields = Array.isArray(field)
       ? Array.from(field, (item, index) => [`${path}[${index}]`, item] as const)
       : isRecord(field)
@@ -76,7 +86,9 @@ const notPlainData = (
     }
     visits.set(field, "visiting");
     pending.push([undefined, field]);
-    for (const entry of fields.toReversed()) pending.push(entry);
+    for (const entry of fields.toReversed()) {
+      pending.push(entry);
+    }
   }
   return undefined;
 };
@@ -92,10 +104,16 @@ const withoutAbsent = (encoded: Prompt.MessageEncoded) => {
   const pending: Array<() => void> = [];
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- copies a field of an encoded Message before it is checked
   const copy = (value: unknown) => {
-    if (Object.is(value, -0)) return 0;
-    if (!Array.isArray(value) && !isRecord(value)) return value;
+    if (Object.is(value, -0)) {
+      return 0;
+    }
+    if (!Array.isArray(value) && !isRecord(value)) {
+      return value;
+    }
     const known = copies.get(value);
-    if (known !== undefined) return known;
+    if (known !== undefined) {
+      return known;
+    }
     if (Array.isArray(value)) {
       const target: Array<unknown> = [];
       target.length = value.length;
@@ -103,7 +121,9 @@ const withoutAbsent = (encoded: Prompt.MessageEncoded) => {
       // Read by index, as `Schema.Json` reads it: an array need not have the array methods.
       pending.push(() => {
         for (let index = 0; index < value.length; index += 1) {
-          if (index in value) target[index] = copy(value[index]);
+          if (index in value) {
+            target[index] = copy(value[index]);
+          }
         }
       });
       return target;
@@ -127,7 +147,9 @@ const withoutAbsent = (encoded: Prompt.MessageEncoded) => {
   };
   const root = copy(encoded);
   // A work list rather than recursion, so nesting as deep as `Schema.Json` accepts is copied too.
-  for (let next = pending.pop(); next !== undefined; next = pending.pop()) next();
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    next();
+  }
   return root;
 };
 

@@ -41,7 +41,9 @@ const modifyEntry = <A, E, R>(
   modifyCredential(file, (current) => {
     const all = entries(current);
     return Effect.map(update(all[key]), ([next, value]) => {
-      if (next === all[key]) return [current, value] as const;
+      if (next === all[key]) {
+        return [current, value] as const;
+      }
       const { [key]: _, ...rest } = all;
       return [next === undefined ? rest : { ...rest, [key]: next }, value] as const;
     });

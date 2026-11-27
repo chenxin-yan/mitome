@@ -339,7 +339,9 @@ const candidate = Effect.fnUntraced(function* (
     }
     return { provider, modelId: parsed.modelId };
   }
-  if (providers.length === 0) return undefined;
+  if (providers.length === 0) {
+    return undefined;
+  }
   const parsed = configured === undefined ? undefined : parseQualifiedModelId(configured);
   const provider = parsed && find(parsed.providerId);
   if (parsed === undefined || provider === undefined) {
@@ -571,7 +573,9 @@ export const make = <
   const ids = new Set<string>();
   const methods = new Map<string, ReadonlyArray<SignInMethod>>();
   for (const provider of declared) {
-    if (ids.has(provider.id)) throw new TypeError(`Duplicate Provider id "${provider.id}"`);
+    if (ids.has(provider.id)) {
+      throw new TypeError(`Duplicate Provider id "${provider.id}"`);
+    }
     ids.add(provider.id);
     methods.set(provider.id, provider.methods);
   }
@@ -588,7 +592,9 @@ export const make = <
             ? named[0]
             : undefined
           : named.find((candidate) => candidate.name === name);
-      if (method !== undefined) return Effect.succeed(method);
+      if (method !== undefined) {
+        return Effect.succeed(method);
+      }
       return Effect.fail(
         new SignInMethodError({
           message:

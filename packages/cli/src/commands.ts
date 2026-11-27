@@ -73,7 +73,9 @@ const graceDeadline = (grace: number) =>
 
 /** One positional argument wins; otherwise all of non-terminal stdin is one input. */
 const readInput = Effect.fnUntraced(function* (input: Option.Option<string>) {
-  if (Option.isSome(input)) return input.value;
+  if (Option.isSome(input)) {
+    return input.value;
+  }
   const stdio = yield* Stdio.Stdio;
   if (yield* stdio.stdinIsTerminal) {
     return yield* userError("Provide input as an argument or on standard input.");
@@ -452,7 +454,9 @@ export const terminalCli = <
 
   /** Lists declared Providers and their catalog hints; nothing is acquired or authenticated. */
   const listProviders = Effect.gen(function* () {
-    if (declared.length === 0) return yield* Console.log("No Providers declared.");
+    if (declared.length === 0) {
+      return yield* Console.log("No Providers declared.");
+    }
     const lines = declared.flatMap(({ id, modelIds, models }) => [
       id,
       ...[...new Set([...modelIds, ...Object.keys(models)])].map((modelId) => {
@@ -460,7 +464,9 @@ export const terminalCli = <
         return `  ${id}/${modelId}${window === undefined ? "" : ` (context window ${window})`}`;
       }),
     ]);
-    if (configuration.model !== undefined) lines.push(`default: ${configuration.model}`);
+    if (configuration.model !== undefined) {
+      lines.push(`default: ${configuration.model}`);
+    }
     lines.push("Catalogs are hints; any Provider-native Model id can be selected.");
     yield* Console.log(lines.join("\n"));
   });
@@ -522,7 +528,9 @@ export const terminalCli = <
     Effect.gen(function* () {
       const named = Option.getOrUndefined(providerId);
       const found = named === undefined ? undefined : declared.find(({ id }) => id === named);
-      if (named !== undefined && found === undefined) return yield* unknownProvider(named);
+      if (named !== undefined && found === undefined) {
+        return yield* unknownProvider(named);
+      }
       const wanted = Option.getOrUndefined(method);
       const offered = (provider: Provider.AnyProvider) =>
         provider.methods.filter(

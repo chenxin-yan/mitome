@@ -20,9 +20,11 @@ export const stubSignIn: Provider.SignInMethod = {
   signIn: Effect.gen(function* () {
     const { show, ask } = yield* Interaction;
     const mode = process.env.MITOME_FIXTURE_AUTH;
-    // A sign-in may fail with any Error.
-    // @effect-diagnostics-next-line globalErrorInEffectFailure:off
-    if (mode === "plain") return yield* Effect.fail(new Error("fixture rejection"));
+    if (mode === "plain") {
+      // A sign-in may fail with any Error.
+      // @effect-diagnostics-next-line globalErrorInEffectFailure:off
+      return yield* Effect.fail(new Error("fixture rejection"));
+    }
     if (mode === "zero") {
       return yield* Effect.fail(
         Object.assign(new Error("fixture rejection"), { [Runtime.errorExitCode]: 0 }),

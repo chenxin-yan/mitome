@@ -76,7 +76,9 @@ export const runSignInCommand = (
         );
       }),
     );
-    if (code === 0) return;
+    if (code === 0) {
+      return;
+    }
     return yield* Object.assign(
       new SignInCommandError({ message: `${command} exited with status ${code}.` }),
       { [Runtime.errorExitCode]: code },

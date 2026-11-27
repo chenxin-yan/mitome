@@ -66,7 +66,9 @@ export const ensureDirectory = Effect.fnUntraced(function* (
     ),
   );
   // An existing directory keeps its mode: the Configuration may name a file in a shared one.
-  if (created) yield* attempt(fs.chmod(directory, 0o700));
+  if (created) {
+    yield* attempt(fs.chmod(directory, 0o700));
+  }
 });
 
 /**
@@ -141,7 +143,9 @@ const readStored = Effect.fnUntraced(function* (
       () => Effect.undefined,
     ),
   );
-  if (text === undefined) return undefined;
+  if (text === undefined) {
+    return undefined;
+  }
   // Every write reads first, so an unreadable file would otherwise block re-authentication
   // with a bare SyntaxError naming neither the file nor the way out.
   const corrupted = new CredentialStoreError({
@@ -227,14 +231,21 @@ export const modifyCredential = Effect.fnUntraced(function* <A, E, R>(
       return yield* Effect.uninterruptible(
         Effect.gen(function* () {
           const [next, value] = yield* update(current);
-          if (next === current) return value;
+          if (next === current) {
+            return value;
+          }
           // shortcut: the check and the write below are not atomic with Codex's own lock, an OS
           // lock Node cannot take without native code, so a sign-in landing between them is
           // overwritten; take that lock when the runtime can.
           const latest = yield* readStored(file);
-          if (JSON.stringify(latest) !== JSON.stringify(current)) return value;
-          if (next === undefined) yield* attempt(fs.remove(file, { force: true }));
-          else yield* writeStored(file, next);
+          if (JSON.stringify(latest) !== JSON.stringify(current)) {
+            return value;
+          }
+          if (next === undefined) {
+            yield* attempt(fs.remove(file, { force: true }));
+          } else {
+            yield* writeStored(file, next);
+          }
           return value;
         }),
       );

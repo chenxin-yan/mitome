@@ -97,7 +97,9 @@ export const make = <
   if (name.length === 0) {
     throw new TypeError("Extension name must be a non-empty string");
   }
-  if (!Effect.isEffect(parts)) checkParts(name, parts);
+  if (!Effect.isEffect(parts)) {
+    checkParts(name, parts);
+  }
   return {
     [ExtensionTypeId]: ExtensionTypeId,
     name,

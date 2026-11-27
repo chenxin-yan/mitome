@@ -64,7 +64,9 @@ export const parseQualifiedModelId = (
   qualifiedModelId: string,
 ): { readonly providerId: string; readonly modelId: string } | undefined => {
   const separator = qualifiedModelId.indexOf("/");
-  if (separator <= 0 || separator === qualifiedModelId.length - 1) return undefined;
+  if (separator <= 0 || separator === qualifiedModelId.length - 1) {
+    return undefined;
+  }
   return {
     providerId: qualifiedModelId.slice(0, separator),
     modelId: qualifiedModelId.slice(separator + 1),

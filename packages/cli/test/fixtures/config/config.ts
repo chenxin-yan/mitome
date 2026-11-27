@@ -65,7 +65,9 @@ export const scripted = Provider.make("scripted", {
       : { ready: false },
   ),
   provision: (modelId) => {
-    if (modelId === "defect") throw new ReferenceError("fixture provisioning defect");
+    if (modelId === "defect") {
+      throw new ReferenceError("fixture provisioning defect");
+    }
     return Layer.unwrap(
       Effect.gen(function* () {
         record(`provision:${modelId}`);
