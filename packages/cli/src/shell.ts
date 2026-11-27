@@ -12,7 +12,7 @@ export const shellQuote = (path: string, shell: Shell): string =>
         `'${path.replace(/['\u2018-\u201b]/g, "$&$&")}'`
     : /^[\w@%+=:,./-]+$/.test(path)
       ? path
-      : `'${path.replaceAll("'", "'\\''")}'`;
+      : `'${path.replaceAll("'", String.raw`'\''`)}'`;
 
 /** `words` as one command line of `shell`. */
 export const shellCommand = (words: ReadonlyArray<string>, shell: Shell): string =>
