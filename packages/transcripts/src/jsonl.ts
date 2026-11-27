@@ -78,6 +78,19 @@ const branch = (stored: Stored) => {
 const encodeLine = Schema.encodeEffect(Line);
 const decodeLine = Schema.decodeEffect(Line);
 
+const unreadable = (where: string, cause: PlatformError.PlatformError) =>
+  new TranscriptError({ detail: `${where} cannot be read: ${cause.message}` });
+
+const malformed = (location: string, line: number) =>
+  new TranscriptError({ detail: `${location}: line ${line} is malformed` });
+
+/** Decodes a header line; a version other than 1 fails, as does a header naming another id. */
+const header = (location: string, id: TranscriptId, line: string) =>
+  Schema.decodeEffect(HeaderLine)(line).pipe(
+    Effect.filterOrFail((decoded) => decoded.id === id),
+    Effect.mapError(() => malformed(location, 1)),
+  );
+
 /**
  * The conversations under `directory`, one `<id>.jsonl` file each, reached through the platform
  * services `fs` and `path`.
@@ -85,9 +98,6 @@ const decodeLine = Schema.decodeEffect(Line);
 const store = (directory: AbsolutePath, fs: FileSystem.FileSystem, path: Path.Path) => {
   const suffix = ".jsonl";
   const file = (id: TranscriptId) => joinPath(directory, id + suffix);
-
-  const unreadable = (where: string, cause: PlatformError.PlatformError) =>
-    new TranscriptError({ detail: `${where} cannot be read: ${cause.message}` });
 
   /**
    * The complete lines of a conversation's file; `undefined` when there is none. A line is
@@ -112,16 +122,6 @@ const store = (directory: AbsolutePath, fs: FileSystem.FileSystem, path: Path.Pa
     const torn = length < bytes.value.length;
     return { location, lines: text.split("\n").slice(0, -1), length, torn };
   });
-
-  const malformed = (location: string, line: number) =>
-    new TranscriptError({ detail: `${location}: line ${line} is malformed` });
-
-  /** Decodes a header line; a version other than 1 fails, as does a header naming another id. */
-  const header = (location: string, id: TranscriptId, line: string) =>
-    Schema.decodeEffect(HeaderLine)(line).pipe(
-      Effect.filterOrFail((decoded) => decoded.id === id),
-      Effect.mapError(() => malformed(location, 1)),
-    );
 
   /**
    * Reads a conversation's file; `undefined` when there is none. A complete line that does not
