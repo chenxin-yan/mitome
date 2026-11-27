@@ -610,7 +610,7 @@ export const make = <
   // services and the Model; Provider and text requirements are the provided services; what is
   // provided needs nothing. `acquire` runs on the erased types. Two steps, because a specific Agent
   // is not an `AnyAgent`: its policy accepts only its own Tools' names, which `acquire` honours.
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- the erasure from the checked Configuration to the types `acquire` runs on
+  // oxlint-disable-next-line quality/no-chained-type-assertions -- the erasure from the checked Configuration to the types `acquire` runs on
   const erased = fields as unknown as ErasedOptions;
   const mapping: TextMapping<
     Input | string,

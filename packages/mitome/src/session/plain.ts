@@ -18,7 +18,7 @@ export interface NotPlainData {
  */
 export const isPlainData: (value: unknown) => value is Schema.Json = Schema.is(Schema.Json);
 
-// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- the fields of a record not yet checked, which can hold anything
+// oxlint-disable-next-line quality/no-unsafe-dictionary-type -- the fields of a record not yet checked, which can hold anything
 type Fields = Record<string, unknown>;
 
 /** Whether `Schema.Json` reads `value` field by field: a record whose prototype has no prototype. */
