@@ -249,7 +249,7 @@ describe("controlled Step admission", () => {
           }
         }
       }),
-    2_000,
+    2000,
   );
 
   it.effect("rejects a Step forked from the policy callback, without generating or waiting", () =>

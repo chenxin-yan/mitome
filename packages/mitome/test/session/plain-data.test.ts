@@ -241,7 +241,7 @@ describe("a staged Message", () => {
         const defect = Exit.isFailure(exit) ? String(Cause.squash(exit.cause)) : "";
         expect(defect).toContain(yield* refusal(resultMessage({ shared: node, bad: new Date(0) })));
       }),
-    1_000,
+    1000,
   );
 
   it.effect("keeps a field named __proto__ as an own field", () =>
