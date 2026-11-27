@@ -19,7 +19,7 @@ describe("AbsolutePath", () => {
       expect(Option.isNone(Schema.decodeUnknownOption(AbsolutePath)(relative)), relative).toBe(
         true,
       );
-      expect(() => AbsolutePath.make(relative), relative).toThrow();
+      expect(Option.isNone(AbsolutePath.makeOption(relative)), relative).toBe(true);
     }
   });
 });
