@@ -26,7 +26,7 @@ export type ReleasePackage = {
   archive: string;
 };
 
-export function releasePackages(directory = root): ReleasePackage[] {
+export function releasePackages(directory = root): Array<ReleasePackage> {
   const directories = [
     "mitome",
     "providers",
@@ -39,7 +39,7 @@ export function releasePackages(directory = root): ReleasePackage[] {
     const path = join(directory, "packages", name);
     return { ...JSON.parse(readFileSync(join(path, "package.json"), "utf8")), directory: path };
   });
-  const config: { fixed: string[][] } = JSON.parse(
+  const config: { fixed: Array<Array<string>> } = JSON.parse(
     readFileSync(join(directory, ".changeset/config.json"), "utf8"),
   );
   assert.deepEqual(manifests.map((pkg) => pkg.name).sort(), config.fixed.flat().sort());
@@ -69,7 +69,7 @@ export function releasePackages(directory = root): ReleasePackage[] {
 export async function unpublishedPackages(
   packages: ReadonlyArray<ReleasePackage>,
   request: (url: string, options: RequestInit) => Promise<Response> = fetch,
-): Promise<ReleasePackage[]> {
+): Promise<Array<ReleasePackage>> {
   const missing = [];
   // Finish registry checks before the first upload, so an outage cannot start a partial release.
   for (const pkg of packages) {
@@ -89,7 +89,7 @@ export async function unpublishedPackages(
   return missing;
 }
 
-function run(command: string, args: string[], cwd = root): void {
+function run(command: string, args: Array<string>, cwd = root): void {
   execFileSync(command, args, { cwd, stdio: "inherit" });
 }
 
