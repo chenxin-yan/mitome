@@ -90,7 +90,9 @@ export const transcriptContract = <E>(
     );
 
     const { reopen } = storage;
-    if (reopen === undefined) return;
+    if (reopen === undefined) {
+      return;
+    }
 
     it.live("opens it again at the Branch, position and tree a Session left", () =>
       Effect.gen(function* () {

@@ -367,7 +367,9 @@ export function make(options: AnyOptions): Any {
   const { instructions, use, policy, limits, program, text } = options;
   const names = new Set<string>();
   for (const { name } of use ?? []) {
-    if (names.has(name)) throw new TypeError(`Two Extensions are named "${name}"`);
+    if (names.has(name)) {
+      throw new TypeError(`Two Extensions are named "${name}"`);
+    }
     names.add(name);
   }
   // What a setup adds is checked when a Session runs it.

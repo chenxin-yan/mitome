@@ -35,8 +35,11 @@ describe("API-key client", () => {
         await Effect.runPromise(Effect.scoped(Layer.build(layer)));
         expect(observed).toBe("late-key");
       } finally {
-        if (previous === undefined) delete process.env[key];
-        else process.env[key] = previous;
+        if (previous === undefined) {
+          delete process.env[key];
+        } else {
+          process.env[key] = previous;
+        }
       }
     }),
   );
@@ -121,9 +124,14 @@ describe("stored API keys", () => {
         }).pipe(
           Effect.ensuring(
             Effect.promise(async () => {
-              if (saved.home === undefined) delete process.env.MITOME_HOME;
-              else process.env.MITOME_HOME = saved.home;
-              if (saved.key !== undefined) process.env[name] = saved.key;
+              if (saved.home === undefined) {
+                delete process.env.MITOME_HOME;
+              } else {
+                process.env.MITOME_HOME = saved.home;
+              }
+              if (saved.key !== undefined) {
+                process.env[name] = saved.key;
+              }
               await rm(home, { recursive: true, force: true });
             }),
           ),

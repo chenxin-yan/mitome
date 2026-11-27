@@ -62,9 +62,13 @@ export const configDirectory = (
   cwd: string = process.cwd(),
 ): AbsolutePath | undefined => {
   const home = mitomeHome(env, platform, cwd);
-  if (home !== undefined) return home;
+  if (home !== undefined) {
+    return home;
+  }
   const xdg = absoluteVariable(env.XDG_CONFIG_HOME, platform);
-  if (xdg !== undefined) return under(platform, xdg, "mitome");
+  if (xdg !== undefined) {
+    return under(platform, xdg, "mitome");
+  }
   return platform === "win32"
     ? under(platform, absoluteVariable(env.APPDATA, platform), "mitome")
     : under(platform, absoluteVariable(env.HOME, platform), ".config", "mitome");
@@ -87,9 +91,13 @@ export const stateDirectory = (
   cwd: string = process.cwd(),
 ): AbsolutePath | undefined => {
   const home = mitomeHome(env, platform, cwd);
-  if (home !== undefined) return home;
+  if (home !== undefined) {
+    return home;
+  }
   const xdg = absoluteVariable(env.XDG_STATE_HOME, platform);
-  if (xdg !== undefined) return under(platform, xdg, "mitome");
+  if (xdg !== undefined) {
+    return under(platform, xdg, "mitome");
+  }
   return platform === "win32"
     ? under(platform, absoluteVariable(env.LOCALAPPDATA, platform), "mitome")
     : under(platform, absoluteVariable(env.HOME, platform), ".local", "state", "mitome");
@@ -107,7 +115,11 @@ export const stateDirectoryMessage =
  * globals.
  */
 export const configuredPath = (path: string, platform: string = process.platform): AbsolutePath => {
-  if (path.startsWith("~/")) return checked(flavourOf(platform).join(homedir(), path.slice(2)));
-  if (isAbsolutePath(path, platform)) return checked(path);
+  if (path.startsWith("~/")) {
+    return checked(flavourOf(platform).join(homedir(), path.slice(2)));
+  }
+  if (isAbsolutePath(path, platform)) {
+    return checked(path);
+  }
   throw new TypeError(`"${path}" must be an absolute path or start with ~/`);
 };
