@@ -680,7 +680,7 @@ describe("writeConfiguration", () => {
     ).pipe(Layer.provideMerge(BunServices.layer));
     await expect(
       Effect.runPromise(
-        writeConfiguration(configuredPath("Z:\\mitome", "win32"), plan).pipe(
+        writeConfiguration(configuredPath(String.raw`Z:\mitome`, "win32"), plan).pipe(
           Effect.provide(Layer.merge(missingDrive, BunPath.layerWin32)),
           // Without an end to the walk up, this never returns.
           Effect.timeout("2 seconds"),
@@ -772,8 +772,8 @@ describe("Configuration plans", () => {
     expect(installCommand("'/opt/my tools/mitome'", "posix")).toBe(
       "BUN_BE_BUN=1 '/opt/my tools/mitome' install",
     );
-    expect(installCommand("'C:\\mitome.exe'", "powershell")).toBe(
-      "$env:BUN_BE_BUN = \"1\"; & 'C:\\mitome.exe' install; Remove-Item Env:BUN_BE_BUN",
+    expect(installCommand(String.raw`'C:\mitome.exe'`, "powershell")).toBe(
+      String.raw`$env:BUN_BE_BUN = "1"; & 'C:\mitome.exe' install; Remove-Item Env:BUN_BE_BUN`,
     );
     expect(signIn(providerOf("openai"), "posix")).toBe('export OPENAI_API_KEY="your key"');
     expect(signIn(providerOf("anthropic"), "powershell")).toBe(
