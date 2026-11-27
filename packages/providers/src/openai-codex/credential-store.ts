@@ -41,7 +41,7 @@ const expiry = (access: string): number => {
   const payload = Buffer.from(access.split(".")[1] ?? "", "base64url").toString("utf8");
   return Option.match(Schema.decodeUnknownOption(Claims)(payload), {
     onNone: () => Number.POSITIVE_INFINITY,
-    onSome: ({ exp }) => (exp === undefined ? Number.POSITIVE_INFINITY : exp * 1_000),
+    onSome: ({ exp }) => (exp === undefined ? Number.POSITIVE_INFINITY : exp * 1000),
   });
 };
 

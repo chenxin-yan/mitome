@@ -284,7 +284,7 @@ describe("anthropic", () => {
 describe("anthropic with the Claude Console profile", () => {
   const unsetKey = "MITOME_ANTHROPIC_UNSET_TEST_KEY";
   const baseUrl = testOrigin;
-  const nowSeconds = () => Math.floor(Date.now() / 1_000);
+  const nowSeconds = () => Math.floor(Date.now() / 1000);
   const posix = process.platform !== "win32";
   let profiles = 0;
 
@@ -353,7 +353,7 @@ describe("anthropic with the Claude Console profile", () => {
   /** Answers Model requests with text and token requests with `tokenReply`, recording both. */
   const upstream = (
     tokenReply: () => Response | Promise<Response> = () =>
-      Response.json({ access_token: "access-2", expires_in: 3_600, refresh_token: "refresh-2" }),
+      Response.json({ access_token: "access-2", expires_in: 3600, refresh_token: "refresh-2" }),
   ) => {
     const model: Array<Headers> = [];
     const token: Array<TokenRequest> = [];
@@ -419,7 +419,7 @@ describe("anthropic with the Claude Console profile", () => {
   ];
 
   it("sends an API key unchanged when one is set, even beside a profile", async () => {
-    const { name } = await writeProfile(userOAuth(), tokens("access-1", nowSeconds() + 3_600));
+    const { name } = await writeProfile(userOAuth(), tokens("access-1", nowSeconds() + 3600));
     const { model, token, fetch } = upstream();
     await generate(name, fetch, { [unsetKey]: "synthetic-key" });
     expect(model).toHaveLength(1);
@@ -432,7 +432,7 @@ describe("anthropic with the Claude Console profile", () => {
   it("authenticates with the profile's token, merging the OAuth beta and naming the workspace", async () => {
     const { name } = await writeProfile(
       userOAuth({ workspace_id: "wrkspc_1" }),
-      tokens("access-1", nowSeconds() + 3_600),
+      tokens("access-1", nowSeconds() + 3600),
     );
     const { model, token, fetch } = upstream();
     await run(
@@ -496,7 +496,7 @@ describe("anthropic with the Claude Console profile", () => {
       }),
       refresh_token: "refresh-2",
     });
-    expect(rewritten.expires_at).toBeGreaterThanOrEqual(before + 3_600);
+    expect(rewritten.expires_at).toBeGreaterThanOrEqual(before + 3600);
     // Windows has no POSIX modes, and Mitome checks them only elsewhere.
     if (posix) {
       expect((await stat(credentialsPath)).mode & 0o777).toBe(0o600);
@@ -511,7 +511,7 @@ describe("anthropic with the Claude Console profile", () => {
     const { name } = await writeProfile(userOAuth(), tokens("access-1", nowSeconds() - 10));
     const { model, token, fetch } = upstream(async () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
-      return Response.json({ access_token: "access-2", expires_in: 3_600 });
+      return Response.json({ access_token: "access-2", expires_in: 3600 });
     });
     await run(
       Effect.all(
@@ -563,7 +563,7 @@ describe("anthropic with the Claude Console profile", () => {
       // The endpoint has rotated the grant; its body arrives after the caller is interrupted.
       const body = JSON.stringify({
         access_token: "access-2",
-        expires_in: 3_600,
+        expires_in: 3600,
         refresh_token: "refresh-2",
       });
       return new Response(
@@ -745,7 +745,7 @@ describe("anthropic with the Claude Console profile", () => {
     const direct = await writeProfile(at(target), undefined);
     const { model, token, fetch } = upstream(async () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
-      return Response.json({ access_token: "access-2", expires_in: 3_600 });
+      return Response.json({ access_token: "access-2", expires_in: 3600 });
     });
     // Two Sessions, so only the lock can keep them from refreshing twice.
     await Promise.all([generate(viaLink.name, fetch), generate(direct.name, fetch)]);
@@ -758,17 +758,14 @@ describe("anthropic with the Claude Console profile", () => {
   it("uses a token another process rotated between requests", async () => {
     const { name, credentialsPath } = await writeProfile(
       userOAuth(),
-      tokens("access-1", nowSeconds() + 3_600),
+      tokens("access-1", nowSeconds() + 3600),
     );
     const { model, token, fetch } = upstream();
     await run(
       Effect.gen(function* () {
         yield* LanguageModel.generateText({ prompt: "a" });
         yield* Effect.promise(() =>
-          writeFile(
-            credentialsPath,
-            JSON.stringify(tokens("access-rotated", nowSeconds() + 3_600)),
-          ),
+          writeFile(credentialsPath, JSON.stringify(tokens("access-rotated", nowSeconds() + 3600))),
         );
         yield* LanguageModel.generateText({ prompt: "b" });
       }).pipe(Effect.provide(layerOf(name))),
@@ -782,7 +779,7 @@ describe("anthropic with the Claude Console profile", () => {
   it("fails closed when the profile is pointed at another host during a Session", async () => {
     const { name, credentialsPath } = await writeProfile(
       userOAuth({ base_url: "https://a.test" }),
-      tokens("access-a", nowSeconds() + 3_600),
+      tokens("access-a", nowSeconds() + 3600),
     );
     const sent: Array<readonly [string, string | null]> = [];
     const fetch = fakeFetch(
@@ -801,10 +798,7 @@ describe("anthropic with the Claude Console profile", () => {
             configPath(name),
             JSON.stringify(userOAuth({ base_url: "https://b.test" })),
           );
-          await writeFile(
-            credentialsPath,
-            JSON.stringify(tokens("access-b", nowSeconds() + 3_600)),
-          );
+          await writeFile(credentialsPath, JSON.stringify(tokens("access-b", nowSeconds() + 3600)));
         });
         return yield* Effect.flip(LanguageModel.generateText({ prompt: "b" }));
       }).pipe(Effect.provide(layerOf(name, {}))),
@@ -824,7 +818,7 @@ describe("anthropic with the Claude Console profile", () => {
     async () => {
       const { name, credentialsPath } = await writeProfile(
         userOAuth({ base_url: "https://a.test" }),
-        tokens("access-a", nowSeconds() + 3_600),
+        tokens("access-a", nowSeconds() + 3600),
       );
       const mkfifo = (process.env.PATH ?? "")
         .split(delimiter)
@@ -857,7 +851,7 @@ describe("anthropic with the Claude Console profile", () => {
                     configPath(name),
                     JSON.stringify(userOAuth({ base_url: "https://b.test" })),
                   );
-                  await writer.writeFile(JSON.stringify(tokens("access-b", nowSeconds() + 3_600)));
+                  await writer.writeFile(JSON.stringify(tokens("access-b", nowSeconds() + 3600)));
                 } finally {
                   await writer.close();
                 }
@@ -888,7 +882,7 @@ describe("anthropic with the Claude Console profile", () => {
     );
     const { model, token, fetch } = upstream(async () => {
       await rm(credentialsPath);
-      return Response.json({ access_token: "access-2", expires_in: 3_600, refresh_token: "r-2" });
+      return Response.json({ access_token: "access-2", expires_in: 3600, refresh_token: "r-2" });
     });
     const error = await failure(name, fetch);
     expect(token).toHaveLength(1);
@@ -902,7 +896,7 @@ describe("anthropic with the Claude Console profile", () => {
   it.each([
     [
       "succeeded",
-      () => Response.json({ access_token: "access-2", expires_in: 3_600, refresh_token: "r-2" }),
+      () => Response.json({ access_token: "access-2", expires_in: 3600, refresh_token: "r-2" }),
     ],
     ["was rejected", () => Response.json({ error: "invalid_grant" }, { status: 400 })],
   ] as const)(
@@ -912,7 +906,7 @@ describe("anthropic with the Claude Console profile", () => {
         userOAuth(),
         tokens("access-1", nowSeconds() - 10),
       );
-      const newer = tokens("access-new", nowSeconds() + 3_600, { refresh_token: "refresh-new" });
+      const newer = tokens("access-new", nowSeconds() + 3600, { refresh_token: "refresh-new" });
       // The exchange is answered only once the credentials have been replaced.
       const { model, token, fetch } = upstream(async () => {
         await writeFile(credentialsPath, JSON.stringify(newer));
@@ -931,7 +925,7 @@ describe("anthropic with the Claude Console profile", () => {
     const target = join(await realpath(credentials), "moving-target.json");
     const other = join(await realpath(credentials), "moving-other.json");
     const link = join(configDirectory, "moving-link.json");
-    const fresh = (access: string) => JSON.stringify(tokens(access, nowSeconds() + 3_600));
+    const fresh = (access: string) => JSON.stringify(tokens(access, nowSeconds() + 3600));
     await writeFile(target, fresh("access-target"), { mode: 0o600 });
     await writeFile(other, fresh("access-other"), { mode: 0o600 });
     const { name } = await writeProfile(
@@ -989,7 +983,7 @@ describe("anthropic with the Claude Console profile", () => {
   const rejectingOnce = (
     beforeRejecting: () => Promise<void>,
     tokenReply: () => Response = () =>
-      Response.json({ access_token: "access-2", expires_in: 3_600, refresh_token: "refresh-2" }),
+      Response.json({ access_token: "access-2", expires_in: 3600, refresh_token: "refresh-2" }),
   ) => {
     const model: Array<Headers> = [];
     const token: Array<Schema.Json> = [];
@@ -1011,10 +1005,10 @@ describe("anthropic with the Claude Console profile", () => {
   it("retries a rejected token with a fresh one another process put in its place, without refreshing", async () => {
     const { name, credentialsPath } = await writeProfile(
       userOAuth(),
-      tokens("access-1", nowSeconds() + 3_600),
+      tokens("access-1", nowSeconds() + 3600),
     );
     const { model, token, fetch } = rejectingOnce(() =>
-      writeFile(credentialsPath, JSON.stringify(tokens("access-other", nowSeconds() + 3_600))),
+      writeFile(credentialsPath, JSON.stringify(tokens("access-other", nowSeconds() + 3600))),
     );
     await generate(name, fetch);
     expect(authorizations(model)).toEqual(["Bearer access-1", "Bearer access-other"]);
@@ -1022,7 +1016,7 @@ describe("anthropic with the Claude Console profile", () => {
   });
 
   it("refreshes through the fetch of the request, not the one the Model was built with", async () => {
-    const { name } = await writeProfile(userOAuth(), tokens("access-1", nowSeconds() + 3_600));
+    const { name } = await writeProfile(userOAuth(), tokens("access-1", nowSeconds() + 3600));
     const built = upstream();
     const requested = rejectingOnce(async () => {});
     await run(
@@ -1044,11 +1038,11 @@ describe("anthropic with the Claude Console profile", () => {
   });
 
   it("streams with a refreshed token when the stream is refused before it opens", async () => {
-    const { name } = await writeProfile(userOAuth(), tokens("access-1", nowSeconds() + 3_600));
+    const { name } = await writeProfile(userOAuth(), tokens("access-1", nowSeconds() + 3600));
     const model: Array<Headers> = [];
     const fetch = fakeFetch((request) => {
       if (new URL(request.url).pathname === "/v1/oauth/token") {
-        return Response.json({ access_token: "access-2", expires_in: 3_600 });
+        return Response.json({ access_token: "access-2", expires_in: 3600 });
       }
       model.push(request.headers);
       return model.length === 1 ? unauthorized() : documentedStream();
@@ -1067,7 +1061,7 @@ describe("anthropic with the Claude Console profile", () => {
   it("refreshes a rejected token when the one put in its place has expired", async () => {
     const { name, credentialsPath } = await writeProfile(
       userOAuth(),
-      tokens("access-1", nowSeconds() + 3_600),
+      tokens("access-1", nowSeconds() + 3600),
     );
     const { model, token, fetch } = rejectingOnce(() =>
       writeFile(credentialsPath, JSON.stringify(tokens("access-expired", nowSeconds() - 10))),
@@ -1080,12 +1074,12 @@ describe("anthropic with the Claude Console profile", () => {
   it("keeps a new grant but returns the rejection when the refresh gives back the rejected token", async () => {
     const { name, credentialsPath } = await writeProfile(
       userOAuth(),
-      tokens("access-1", nowSeconds() + 3_600),
+      tokens("access-1", nowSeconds() + 3600),
     );
     const { model, token, fetch } = rejectingOnce(
       async () => {},
       () =>
-        Response.json({ access_token: "access-1", expires_in: 3_600, refresh_token: "refresh-2" }),
+        Response.json({ access_token: "access-1", expires_in: 3600, refresh_token: "refresh-2" }),
     );
     const error = await failure(name, fetch);
     expect(authorizations(model)).toEqual(["Bearer access-1"]);
@@ -1102,7 +1096,7 @@ describe("anthropic with the Claude Console profile", () => {
   it("refreshes a rejected token that the refresh for another rejected token answers with", async () => {
     const { name, credentialsPath } = await writeProfile(
       userOAuth(),
-      tokens("access-A", nowSeconds() + 3_600),
+      tokens("access-A", nowSeconds() + 3600),
     );
     const lock = `${credentialsPath}.lock`;
     const model: Array<Headers> = [];
@@ -1112,14 +1106,14 @@ describe("anthropic with the Claude Console profile", () => {
     const fetch = fakeFetch(async (request) => {
       if (new URL(request.url).pathname === "/v1/oauth/token") {
         token.push(Schema.decodeUnknownSync(Schema.Json)(await request.json()));
-        return Response.json({ access_token: "access-2", expires_in: 3_600 });
+        return Response.json({ access_token: "access-2", expires_in: 3600 });
       }
       model.push(request.headers);
       const authorization = request.headers.get("authorization");
       if (authorization === "Bearer access-A") {
         // Another process, still holding the lock, has put B in A's place.
         await writeFile(lock, "");
-        const b = tokens("access-B", nowSeconds() + 3_600, { refresh_token: "refresh-B" });
+        const b = tokens("access-B", nowSeconds() + 3600, { refresh_token: "refresh-B" });
         await writeFile(credentialsPath, JSON.stringify(b));
       }
       if (authorization === "Bearer access-B") {
@@ -1175,7 +1169,7 @@ describe("anthropic with the Claude Console profile", () => {
   it("joins a refresh in flight for another rejected token, then refreshes its own when that answers with it", async () => {
     const { name, credentialsPath } = await writeProfile(
       userOAuth(),
-      tokens("access-B", nowSeconds() + 3_600, { refresh_token: "refresh-B" }),
+      tokens("access-B", nowSeconds() + 3600, { refresh_token: "refresh-B" }),
     );
     // Another process holds the lock, having put B in the place of A.
     const lock = `${credentialsPath}.lock`;
@@ -1188,7 +1182,7 @@ describe("anthropic with the Claude Console profile", () => {
         }
         return HttpClientResponse.fromWeb(
           request,
-          Response.json({ access_token: "access-2", expires_in: 3_600 }),
+          Response.json({ access_token: "access-2", expires_in: 3600 }),
         );
       }),
     );
@@ -1247,7 +1241,7 @@ describe("anthropic with the Claude Console profile", () => {
       attempts.push(request.url);
       throw new Error("no request may be sent");
     });
-    const fresh = tokens("access-1", nowSeconds() + 3_600);
+    const fresh = tokens("access-1", nowSeconds() + 3600);
     const rule =
       "must be an https URL (http only to this machine) with no user name, password, query or fragment.";
     const inProfile = (name: string) =>
@@ -1294,7 +1288,7 @@ describe("anthropic with the Claude Console profile", () => {
         const { origin, pathname } = new URL(request.url);
         sent.push(`${origin}${pathname} ${request.headers.get("authorization")}`);
         return pathname === "/v1/oauth/token"
-          ? Response.json({ access_token: "access-2", expires_in: 3_600 })
+          ? Response.json({ access_token: "access-2", expires_in: 3600 })
           : Response.json(message([{ type: "text", text: "ok" }]));
       },
       [testOrigin, "https://api.anthropic.com"],
@@ -1308,7 +1302,7 @@ describe("anthropic with the Claude Console profile", () => {
 
   it("treats a token as static when the profile records no client id", async () => {
     const noClient = userOAuth({ authentication: { type: "user_oauth" } });
-    const fresh = await writeProfile(noClient, tokens("access-1", nowSeconds() + 3_600));
+    const fresh = await writeProfile(noClient, tokens("access-1", nowSeconds() + 3600));
     const { model, token, fetch } = upstream();
     await generate(fresh.name, fetch);
     expect(authorizations(model)).toEqual(["Bearer access-1"]);
@@ -1388,7 +1382,7 @@ describe("anthropic with the Claude Console profile", () => {
       () =>
         Response.json({
           access_token: "SENTINEL-ACCESS",
-          expires_in: 3_600,
+          expires_in: 3600,
           token_type: "SENTINEL-ACCESS",
         }),
     ],
@@ -1435,7 +1429,7 @@ describe("anthropic with the Claude Console profile", () => {
       _tag: "UnusableProfileError",
       message: `The Anthropic profile "${federation.name}" at ${configPath(federation.name)} uses authentication type "oidc_federation"; Mitome reads only the Claude Console sign-in ("user_oauth") that \`ant auth login\` writes. Name another profile in the \`oauth.profile\` option of \`anthropic()\`, or ${remove(federation.name)}.`,
     });
-    const malformed = await writeProfile(userOAuth(), tokens("access-1", nowSeconds() + 3_600));
+    const malformed = await writeProfile(userOAuth(), tokens("access-1", nowSeconds() + 3600));
     await writeFile(configPath(malformed.name), "{");
     expect(await provisioning(malformed.name, fetch)).toMatchObject({
       message: `The Anthropic profile "${malformed.name}" at ${configPath(malformed.name)} is not a valid profile. Repair that file, or ${remove(malformed.name)}, or ${another}.`,
@@ -1443,7 +1437,7 @@ describe("anthropic with the Claude Console profile", () => {
     if (posix) {
       const shared = await writeProfile(
         userOAuth(),
-        tokens("access-1", nowSeconds() + 3_600),
+        tokens("access-1", nowSeconds() + 3600),
         0o644,
       );
       expect(await provisioning(shared.name, fetch)).toMatchObject({
@@ -1452,14 +1446,14 @@ describe("anthropic with the Claude Console profile", () => {
     }
     // Permissions do not stop root, and Windows has none to change.
     if (posix && process.getuid?.() !== 0) {
-      const locked = await writeProfile(userOAuth(), tokens("access-1", nowSeconds() + 3_600));
+      const locked = await writeProfile(userOAuth(), tokens("access-1", nowSeconds() + 3600));
       await chmod(configPath(locked.name), 0o000);
       expect(await provisioning(locked.name, fetch)).toMatchObject({
         message: `Could not read the Anthropic profile "${locked.name}" at ${configPath(locked.name)} (EACCES): give your user read permission on it.`,
       });
       const unreadable = await writeProfile(
         userOAuth(),
-        tokens("access-1", nowSeconds() + 3_600),
+        tokens("access-1", nowSeconds() + 3600),
         0o000,
       );
       expect(await provisioning(unreadable.name, fetch)).toMatchObject({

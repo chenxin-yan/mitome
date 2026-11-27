@@ -231,7 +231,7 @@ describe("a staged Message", () => {
         const defect = Exit.isFailure(exit) ? String(Cause.squash(exit.cause)) : "";
         expect(defect).toContain("content[0].result.bad is a Date");
       }),
-    1_000,
+    1000,
   );
 
   it.effect("keeps a field named __proto__ as an own field", () =>
