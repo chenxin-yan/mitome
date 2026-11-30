@@ -106,7 +106,8 @@ type ProvidedServices<Provide> = [Provide] extends [never]
  */
 type Supplied<Keys, Provide> = "provide" extends Keys
   ? [Provided] extends [Provide]
-    ? any
+    ? // oxlint-disable-next-line typescript/no-explicit-any -- until `Provide` is inferred, anything counts as provided, as described above
+      any
     : ProvidedServices<Provide>
   : never;
 
@@ -121,6 +122,7 @@ type SuppliedConfig<Keys, Provide, Providers extends ReadonlyArray<Provider.Any>
   readonly error: unknown;
   readonly services: Supplied<Keys, Provide> | Turn | Scope.Scope | ModelServicesOf<Providers>;
   readonly use: ReadonlyArray<
+    // oxlint-disable-next-line typescript/no-explicit-any -- any Extension's Tools, which its handlers make invariant
     Extension.Extension<any, unknown, Supplied<Keys, Provide> | ModelServicesOf<Providers>>
   >;
   readonly policyServices: unknown;
