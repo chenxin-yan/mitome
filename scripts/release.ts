@@ -37,7 +37,8 @@ export function releasePackages(directory = root): Array<ReleasePackage> {
   ];
   const manifests = directories.map((name): PackageManifest & { directory: string } => {
     const path = join(directory, "packages", name);
-    return { ...JSON.parse(readFileSync(join(path, "package.json"), "utf8")), directory: path };
+    const manifest: PackageManifest = JSON.parse(readFileSync(join(path, "package.json"), "utf8"));
+    return { ...manifest, directory: path };
   });
   const config: { fixed: Array<Array<string>> } = JSON.parse(
     readFileSync(join(directory, ".changeset/config.json"), "utf8"),

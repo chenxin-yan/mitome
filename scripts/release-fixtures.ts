@@ -7,6 +7,17 @@ import { checkArchives, releasePackages } from "./release.ts";
 import type { ReleasePackage } from "./release.ts";
 
 const rootDirectory = resolve(import.meta.dir, "..");
+const Dependencies = Schema.optional(Schema.Record(Schema.String, Schema.String));
+/** The fields of a package manifest these fixtures check. */
+const Manifest = Schema.fromJsonString(
+  Schema.Struct({
+    version: Schema.optional(Schema.String),
+    dependencies: Dependencies,
+    devDependencies: Dependencies,
+    peerDependencies: Dependencies,
+  }),
+);
+const decodeManifest = Schema.decodeUnknownSync(Manifest);
 const packages = releasePackages();
 const cli = packages.find((pkg) => pkg.name === "@mitome/cli");
 if (cli === undefined) {
@@ -74,7 +85,9 @@ try {
   )(Bun.YAML.parse(workspace)).catalog.effect;
   const nodeTypesVersion = catalogVersions["@types/node"];
   const installedEffectManifest = Bun.resolveSync("effect/package.json", rootDirectory);
-  const installedEffectVersion: string = (await Bun.file(installedEffectManifest).json()).version;
+  const installedEffectVersion = decodeManifest(
+    await Bun.file(installedEffectManifest).text(),
+  ).version;
   if (installedEffectVersion !== effectVersion) {
     throw new Error(`Installed Effect ${installedEffectVersion} is not catalog ${effectVersion}.`);
   }
@@ -120,8 +133,9 @@ try {
     }
   }
   for (const pkg of packages) {
-    const manifest = await Bun.file(join(nodeModules, pkg.name, "package.json")).json();
-    if (/"(?:catalog|workspace):/.test(JSON.stringify(manifest))) {
+    const text = await Bun.file(join(nodeModules, pkg.name, "package.json")).text();
+    const manifest = decodeManifest(text);
+    if (/"(?:catalog|workspace):/.test(text)) {
       throw new Error(`${pkg.name} tarball retains a workspace-only dependency protocol.`);
     }
     if (["@mitome/core", "@mitome/providers", "@mitome/transcripts"].includes(pkg.name)) {
@@ -240,12 +254,15 @@ if (typeof cli !== "function" || typeof run !== "function") throw new Error("@mi
   const createdDirectory = join(temporaryDirectory, "created-app");
   await mkdir(createdDirectory);
   await run(["node", join(nodeModules, ".bin", "create-mitome")], createdDirectory, "1\n1\n");
-  const createdPackage = await Bun.file(join(createdDirectory, "package.json")).json();
+  const createdPackage = decodeManifest(
+    await Bun.file(join(createdDirectory, "package.json")).text(),
+  );
   if (
-    Object.keys(createdPackage.dependencies).toSorted().join(",") !==
-      "@mitome/core,@mitome/providers,effect" ||
-    createdPackage.dependencies.effect !== effectVersion ||
-    createdPackage.devDependencies.typescript !== catalogVersions.typescript ||
+    Object.keys(createdPackage.dependencies ?? {})
+      .toSorted()
+      .join(",") !== "@mitome/core,@mitome/providers,effect" ||
+    createdPackage.dependencies?.effect !== effectVersion ||
+    createdPackage.devDependencies?.typescript !== catalogVersions.typescript ||
     createdPackage.devDependencies["@types/node"] !== nodeTypesVersion
   ) {
     throw new Error("create-mitome generated unexpected dependency versions.");
