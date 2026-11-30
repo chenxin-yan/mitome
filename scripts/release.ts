@@ -43,7 +43,9 @@ export function releasePackages(directory = root): Array<ReleasePackage> {
     readFileSync(join(directory, ".changeset/config.json"), "utf8"),
   );
   assert.deepEqual(manifests.map((pkg) => pkg.name).sort(), config.fixed.flat().sort());
-  const version = manifests[0]!.version;
+  const [first] = manifests;
+  assert.ok(first, "There are no packages to release");
+  const version = first.version;
   // The release channel is stable/latest; prereleases need an explicit dist-tag policy.
   assert.match(version, /^\d+\.\d+\.\d+$/);
   const positions = new Map(manifests.map((pkg, index) => [pkg.name, index]));
@@ -121,9 +123,12 @@ if (import.meta.main) {
   const packages = releasePackages();
   const source = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
   switch (command) {
-    case "version":
-      console.log(packages[0]!.version);
+    case "version": {
+      const [first] = packages;
+      assert.ok(first, "There are no packages to release");
+      console.log(first.version);
       break;
+    }
     case "pack": {
       assert.ok(archiveDirectory, "Provide an artifact directory");
       const directory = resolve(archiveDirectory);
