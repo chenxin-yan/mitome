@@ -212,6 +212,7 @@ export const classedContracts = [
 ];
 // A program that takes `any` is given an input as unchecked through a Configuration as through
 // `Session.make`, and in a selection does not erase what the other Agent accepts.
+// oxlint-disable-next-line typescript/no-explicit-any -- a program that accepts anything
 const printing = Core.Agent.make({ program: (input: any) => Effect.succeed(String(input)) });
 const printingSession = Core.Session.make(printing);
 const printed = Effect.flatMap(Core.Mitome.make({ agent: printing }).acquire(), (instance) =>
