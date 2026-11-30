@@ -131,11 +131,15 @@ export interface Agent<
  * requirements, which a user of the erased type must narrow.
  */
 export type AnyAgent = Agent<
+  // oxlint-disable-next-line typescript/no-explicit-any -- the program's input, an argument of the program
   any,
+  // oxlint-disable-next-line typescript/no-explicit-any -- the program's result, an argument of the text renderer
   any,
   unknown,
   unknown,
+  // oxlint-disable-next-line typescript/no-explicit-any -- the Extensions, which shape the steps the program is given
   ReadonlyArray<any>,
+  // oxlint-disable-next-line typescript/no-explicit-any -- the policy's requirements, which shape the steps the program is given
   any,
   unknown,
   unknown,
