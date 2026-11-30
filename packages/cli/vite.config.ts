@@ -16,6 +16,7 @@ export default defineConfig({
     dts: { tsconfig: "tsconfig.build.json" },
     exports: {
       ...pack.exports,
+      // oxlint-disable-next-line typescript/no-unsafe-assignment -- the pack options type the generated exports as `any`
       customExports: (exports) => ({ ".": exports["."], "./init": exports["./init-program"] }),
     },
   },
