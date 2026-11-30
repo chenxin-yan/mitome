@@ -67,19 +67,18 @@ const prepare = Effect.fnUntraced(function* (use: ReadonlyArray<Extension.Any>) 
   );
   yield* Effect.sync(() => checkClashes(added));
   const toolkits = added.flatMap(({ parts }) => (parts.tools === undefined ? [] : [parts.tools]));
+  // Each Extension binds only its own Toolkit's Tools, whatever else its map holds.
+  const bindings = added.map(({ parts: { tools, handlers } }) =>
+    tools === undefined ? {} : Struct.pick(handlers, Object.keys(tools.tools)),
+  );
   const tools =
     toolkits.length === 0
       ? undefined
       : yield* localTools(
           Toolkit.merge(...toolkits),
-          // Each Extension binds only its own Toolkit's Tools, whatever else its map holds. No
-          // prototype, so a Tool named `__proto__` keeps an own handler.
-          Object.assign(
-            Object.create(null),
-            ...added.map(({ parts: { tools, handlers } }) =>
-              tools === undefined ? {} : Struct.pick(handlers, Object.keys(tools.tools)),
-            ),
-          ),
+          // No prototype, so a Tool named `__proto__` keeps an own handler.
+          // oxlint-disable-next-line typescript/no-unsafe-argument -- no type relates the merged handler maps to the merged Toolkit
+          Object.assign(Object.create(null), ...bindings),
         );
   return { added, tools };
 });
@@ -89,6 +88,7 @@ const allocate = Effect.fnUntraced(function* (
   selection: SessionOptions,
   scope: Scope.Scope,
 ) {
+  // oxlint-disable-next-line typescript/no-unsafe-assignment -- `AnyOptions` erases its Extensions to `any`; `Agent.make` typed each
   const use: ReadonlyArray<Extension.Any> = agent.use ?? [];
   // What the setups acquire. Forked before anything else joins `scope`, so it is released last:
   // after the Session has drained its Turns and Commands, even of a finalizer added to it late.
