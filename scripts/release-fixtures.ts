@@ -8,7 +8,10 @@ import type { ReleasePackage } from "./release.ts";
 
 const rootDirectory = resolve(import.meta.dir, "..");
 const packages = releasePackages();
-const cli = packages.find((pkg) => pkg.name === "@mitome/cli")!;
+const cli = packages.find((pkg) => pkg.name === "@mitome/cli");
+if (cli === undefined) {
+  throw new Error("@mitome/cli is not among the release packages");
+}
 const temporaryDirectory = await mkdtemp(join(tmpdir(), "mitome-release-fixtures-"));
 const suppliedArchives = process.env.MITOME_RELEASE_ARTIFACTS;
 const archivesDirectory = suppliedArchives

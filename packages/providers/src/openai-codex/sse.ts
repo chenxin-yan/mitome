@@ -627,6 +627,11 @@ const slotOf = (
     }
     throw invalidOutput("Codex sent a content event that names no single content part");
   }
+  return slotAt(slots, index, type);
+};
+
+/** The part at an explicit index, as `slotOf` names it. */
+const slotAt = (slots: Map<number, Slot>, index: number, type: Slot["type"]): Slot => {
   const existing = slots.get(index);
   if (existing !== undefined && (existing.declared || existing.type === type)) {
     if (existing.type !== type) {
@@ -1479,7 +1484,12 @@ const decodeOutputEvent = (
       const slot = messageTextSlot(item, event);
       if (slot !== undefined) {
         replaceSeeds(item.slots, slot, partIndex(event).content_index);
-        const index = [...item.slots].find(([, candidate]) => candidate === slot)![0];
+        // `slot` is one of the message's parts, so it is found.
+        const located = [...item.slots].find(([, candidate]) => candidate === slot);
+        if (located === undefined) {
+          throw contradiction();
+        }
+        const [index] = located;
         const id = `${item.partId}~${index}`;
         // A seeded start or `content_part.added` value is the part's prefix; it is emitted once, first.
         const start = slot.started
@@ -1560,7 +1570,7 @@ const decodeOutputEvent = (
       // A locator-less event (the Codex CLI's summary delta) names the only declared part, else the
       // first part. Like locator-less message text, text it supplies does not extend a start's
       // summary; an empty part start supplies none, so it only declares the part.
-      const slot = slotOf(slots, locator, "text") ?? slotOf(slots, 0, "text")!;
+      const slot = slotOf(slots, locator, "text") ?? slotAt(slots, 0, "text");
       const emptyStart =
         type === "response.reasoning_summary_part.added" &&
         decode(SummaryPartPayload, event, malformed).part.text === "";
@@ -1590,7 +1600,7 @@ const decodeOutputEvent = (
       const index = partIndex(event).content_index;
       if (part.type === "reasoning_text") {
         const item = openReasoning(state, event);
-        const slot = slotOf(item.reasoningTexts, index ?? 0, "text")!;
+        const slot = slotAt(item.reasoningTexts, index ?? 0, "text");
         if (type === "response.content_part.done") {
           finishSlot(slot, part.text ?? "");
         } else {
@@ -1611,7 +1621,7 @@ const decodeOutputEvent = (
       if (value === undefined) {
         throw invalidOutput("Codex sent a malformed message");
       }
-      const slot = slotOf(item.slots, index, part.type === "output_text" ? "text" : "refusal")!;
+      const slot = slotAt(item.slots, index, part.type === "output_text" ? "text" : "refusal");
       if (type === "response.content_part.done") {
         finishSlot(slot, value);
       } else {
