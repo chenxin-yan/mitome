@@ -209,15 +209,17 @@ export function make<
 export function make(options: Omit<AnyAgent, typeof AgentTypeId>): AnyAgent {
   // Each field read by name, so one a class provides, such as its `program`, is kept.
   const { instructions, use, policy, limits, program, text } = options;
+  // oxlint-disable-next-line typescript/no-unsafe-assignment -- `AnyAgent` erases its Extensions to `any`; every overload types them
+  const extensions: ReadonlyArray<AnyExtension> = use ?? [];
   const names = new Set<string>();
-  for (const { name } of use ?? []) {
+  for (const { name } of extensions) {
     if (names.has(name)) {
       throw new TypeError(`Two Extensions are named "${name}"`);
     }
     names.add(name);
   }
   // What a setup adds is checked when a Session runs it.
-  checkClashes((use ?? []).flatMap(({ name, parts }) => (isSetup(parts) ? [] : [{ name, parts }])));
+  checkClashes(extensions.flatMap(({ name, parts }) => (isSetup(parts) ? [] : [{ name, parts }])));
   return {
     [AgentTypeId]: AgentTypeId,
     ...(instructions === undefined ? undefined : { instructions }),
