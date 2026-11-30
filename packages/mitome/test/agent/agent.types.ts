@@ -96,9 +96,12 @@ const turnPolicy = (call: Extension.ToolCall) =>
   );
 const steady = Extension.make("steady", { policy: turnPolicy });
 const steadySetup = Extension.make("steady", Effect.succeed({ policy: turnPolicy }));
-declare const steadyRecord: Exclude<(typeof steady)["parts"], Effect.Effect<any, any, any>>;
+declare const steadyRecord: Exclude<
+  (typeof steady)["parts"],
+  Effect.Effect<unknown, unknown, unknown>
+>;
 declare const steadySetupRecord: Effect.Success<
-  Extract<(typeof steadySetup)["parts"], Effect.Effect<any, any, any>>
+  Extract<(typeof steadySetup)["parts"], Effect.Effect<unknown, unknown, unknown>>
 >;
 export const policyContracts = [
   exact<typeof steady, Extension.Extension<{}, never, never>>(true),
@@ -313,6 +316,7 @@ export const selectedContracts = [
 
 // A selection takes only what every Agent in it accepts.
 const shouting = Agent.make({ program: (input: string) => Effect.succeed(input.toUpperCase()) });
+// oxlint-disable-next-line typescript/no-explicit-any -- a program that accepts anything
 const printing = Agent.make({ program: (input: any) => Effect.succeed(String(input)) });
 export const selectedInput = Effect.map(Session.make(flag ? shouting : printing), (session) => [
   session.run("text"),

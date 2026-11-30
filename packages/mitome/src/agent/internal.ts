@@ -68,11 +68,15 @@ export const isSetup = (
  * called; `unknown` where it is only an Effect's error or requirements.
  */
 export type AnyOptions = Agent.AgentOptions<
+  // oxlint-disable-next-line typescript/no-explicit-any -- the program's input, an argument of the program
   any,
+  // oxlint-disable-next-line typescript/no-explicit-any -- the program's result, an argument of the text renderer
   any,
   unknown,
   unknown,
+  // oxlint-disable-next-line typescript/no-explicit-any -- the Extensions, which shape the steps the program is given
   ReadonlyArray<any>,
+  // oxlint-disable-next-line typescript/no-explicit-any -- the policy's requirements, which shape the steps the program is given
   any,
   unknown,
   unknown,
