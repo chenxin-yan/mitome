@@ -34,9 +34,10 @@ import {
 } from "effect";
 import { CliOutput } from "effect/cli";
 import { TestConsole } from "effect/testing";
-import { Interaction } from "@mitome/core";
+import { Interaction, Transcripts } from "@mitome/core";
 import { openai } from "@mitome/providers/openai";
 import { codex } from "@mitome/providers/openai-codex";
+import { jsonlTranscripts } from "@mitome/transcripts/jsonl";
 import {
   gitignoreSource,
   knownModelIds,
@@ -813,6 +814,14 @@ describe.skipIf(process.platform === "win32")("the written .gitignore", () => {
               ask: () => Effect.undefined,
             }),
           );
+          // A conversation is written once it holds an Entry.
+          yield* Effect.flatMap(Transcripts, (store) =>
+            store === undefined
+              ? Effect.die("no store")
+              : Effect.flatMap(store.create(home), (transcript) =>
+                  transcript.append({ id: "first", parent: undefined, messages: [] }, undefined),
+                ),
+          ).pipe(Effect.provide(jsonlTranscripts()));
           return [(yield* key.credential).where, (yield* chatGpt.credential).where];
         }),
       );

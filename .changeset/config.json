@@ -2,7 +2,9 @@
   "$schema": "https://unpkg.com/@changesets/config@4.0.0/schema.json",
   "changelog": "@changesets/cli/changelog",
   "commit": false,
-  "fixed": [["@mitome/core", "@mitome/providers", "@mitome/cli", "create-mitome"]],
+  "fixed": [
+    ["@mitome/core", "@mitome/providers", "@mitome/transcripts", "@mitome/cli", "create-mitome"]
+  ],
   "linked": [],
   "access": "public",
   "baseBranch": "main",

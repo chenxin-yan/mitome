@@ -123,7 +123,7 @@ const credentialSource = ({ apiKey, oauth }: ProviderChoice): string =>
 
 const readmeSource = (provider: ProviderChoice): string => `# Mitome Configuration
 
-This directory is Mitome's default Configuration: \`mitome\` runs \`index.ts\` here when no \`--config\` is given. Keep it in Git to use the same Agent on another machine; its \`.gitignore\` leaves out the keys and sign-ins Mitome keeps here when \`MITOME_HOME\` names this directory.
+This directory is Mitome's default Configuration: \`mitome\` runs \`index.ts\` here when no \`--config\` is given. Keep it in Git to use the same Agent on another machine; its \`.gitignore\` leaves out the keys, sign-ins and conversations Mitome keeps here when \`MITOME_HOME\` names this directory.
 
 - \`agent.ts\` describes the Agent: its Instructions and the Extensions it uses. The \`dice\` Extension adds a \`roll\` Tool that needs Approval.
 - \`config.ts\` is the Configuration: the Agent with the Providers and the Model it runs with. Any program can import it.
@@ -172,10 +172,11 @@ After cloning this directory, install its dependencies by running \`${installCom
 
 /**
  * The scaffold's ignore rules, and what Mitome keeps in the state directory, which is this
- * directory when `MITOME_HOME` names it: stored keys and the Codex home.
+ * directory when `MITOME_HOME` names it: stored keys, the Codex home and the conversations.
  */
 const gitignore = `${gitignoreSource}/secrets/
 /codex/
+/transcripts/
 `;
 
 export const configurationPlan = (options: InitOptions): FileMap =>

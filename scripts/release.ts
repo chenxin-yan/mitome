@@ -30,6 +30,7 @@ export function releasePackages(directory = root): ReleasePackage[] {
   const directories = [
     "mitome",
     "providers",
+    "transcripts",
     // The terminal Host writes Configurations with create-mitome's template.
     "create-mitome",
     "cli",
