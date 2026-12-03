@@ -7,10 +7,11 @@ import {
   Option,
   Path,
   Predicate,
-  type Redacted,
   Schema,
 } from "effect";
-import { Interaction, type Provider, stateDirectory, stateDirectoryMessage } from "@mitome/core";
+import type { Redacted } from "effect";
+import { Interaction, stateDirectory, stateDirectoryMessage } from "@mitome/core";
+import type { Provider } from "@mitome/core";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { ensureDirectory, writePrivateFile } from "./credential-store.js";
 import { rejectingModelRedirects } from "./model-http-client.js";
@@ -121,7 +122,7 @@ const namedStatus = (name: string): Effect.Effect<Provider.CredentialStatus> =>
     return { ready: false };
   }).pipe(
     Effect.catch((error) =>
-      Effect.succeed({ ready: false, problem: error.message.replace(/\s+/g, " ") }),
+      Effect.succeed({ ready: false, problem: error.message.replaceAll(/\s+/g, " ") }),
     ),
     Effect.provide(platformLayer),
   );

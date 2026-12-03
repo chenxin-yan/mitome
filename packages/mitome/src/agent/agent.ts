@@ -3,7 +3,8 @@ import type { loop, step, ToolCallRequest, ToolDecision } from "../session/step.
 import type { ExecutionLimits } from "../session/turn.js";
 import type { TextMappingError } from "./errors.js";
 import type { AnyExtension } from "./extension.js";
-import { AgentTypeId, type AgentTools, checkClashes, isSetup } from "./internal.js";
+import { AgentTypeId, checkClashes, isSetup } from "./internal.js";
+import type { AgentTools } from "./internal.js";
 
 /** How a text Host turns text into the Agent's input and its result back into text. */
 export interface TextMapping<
@@ -130,11 +131,15 @@ export interface Agent<
  * requirements, which a user of the erased type must narrow.
  */
 export type AnyAgent = Agent<
+  // oxlint-disable-next-line typescript/no-explicit-any -- the program's input, an argument of the program
   any,
+  // oxlint-disable-next-line typescript/no-explicit-any -- the program's result, an argument of the text renderer
   any,
   unknown,
   unknown,
+  // oxlint-disable-next-line typescript/no-explicit-any -- the Extensions, which shape the steps the program is given
   ReadonlyArray<any>,
+  // oxlint-disable-next-line typescript/no-explicit-any -- the policy's requirements, which shape the steps the program is given
   any,
   unknown,
   unknown,
@@ -204,13 +209,17 @@ export function make<
 export function make(options: Omit<AnyAgent, typeof AgentTypeId>): AnyAgent {
   // Each field read by name, so one a class provides, such as its `program`, is kept.
   const { instructions, use, policy, limits, program, text } = options;
+  // oxlint-disable-next-line typescript/no-unsafe-assignment -- `AnyAgent` erases its Extensions to `any`; every overload types them
+  const extensions: ReadonlyArray<AnyExtension> = use ?? [];
   const names = new Set<string>();
-  for (const { name } of use ?? []) {
-    if (names.has(name)) throw new TypeError(`Two Extensions are named "${name}"`);
+  for (const { name } of extensions) {
+    if (names.has(name)) {
+      throw new TypeError(`Two Extensions are named "${name}"`);
+    }
     names.add(name);
   }
   // What a setup adds is checked when a Session runs it.
-  checkClashes((use ?? []).flatMap(({ name, parts }) => (isSetup(parts) ? [] : [{ name, parts }])));
+  checkClashes(extensions.flatMap(({ name, parts }) => (isSetup(parts) ? [] : [{ name, parts }])));
   return {
     [AgentTypeId]: AgentTypeId,
     ...(instructions === undefined ? undefined : { instructions }),

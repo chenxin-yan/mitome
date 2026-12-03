@@ -1,5 +1,6 @@
 import { Effect, FileSystem, Predicate } from "effect";
-import { Interaction, type Provider } from "@mitome/core";
+import { Interaction } from "@mitome/core";
+import type { Provider } from "@mitome/core";
 import { runSignInCommand } from "../shared/command.js";
 import { platformLayer } from "../shared/platform.js";
 import { loadCredential } from "./credential-store.js";

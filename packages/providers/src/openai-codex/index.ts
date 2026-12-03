@@ -13,7 +13,7 @@ import { defaultHome } from "./defaults.js";
 import { chatGptSignIn, deviceSignIn, status } from "./login.js";
 import { codexLayer } from "./model.js";
 import { knownModelIds } from "./models.js";
-import { type CodexOptions } from "./types.js";
+import type { CodexOptions } from "./types.js";
 
 export { knownModelIds, type KnownModelId } from "./models.js";
 export { MissingCredentialError } from "../shared/api-key-client.js";

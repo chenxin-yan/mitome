@@ -1,4 +1,5 @@
-import { Context, type Effect } from "effect";
+import { Context } from "effect";
+import type { Effect } from "effect";
 
 /**
  * How a sign-in talks to the person signing in: it shows a line, or asks one question and reads

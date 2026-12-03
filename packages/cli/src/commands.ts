@@ -1,5 +1,5 @@
-import { Interaction, type Mitome, Provider, Transcripts } from "@mitome/core";
-import type { Agent } from "@mitome/core";
+import { Interaction, Provider, Transcripts } from "@mitome/core";
+import type { Mitome, Agent } from "@mitome/core";
 import {
   Cause,
   Console,
@@ -9,6 +9,7 @@ import {
   Queue,
   Redacted,
   Runtime,
+  Schema,
   Scope,
   Stdio,
   Stream,
@@ -73,7 +74,9 @@ const graceDeadline = (grace: number) =>
 
 /** One positional argument wins; otherwise all of non-terminal stdin is one input. */
 const readInput = Effect.fnUntraced(function* (input: Option.Option<string>) {
-  if (Option.isSome(input)) return input.value;
+  if (Option.isSome(input)) {
+    return input.value;
+  }
   const stdio = yield* Stdio.Stdio;
   if (yield* stdio.stdinIsTerminal) {
     return yield* userError("Provide input as an argument or on standard input.");
@@ -97,7 +100,7 @@ const writeResult = Effect.fnUntraced(function* (text: string) {
 
 const failingWith = (prefix: string) =>
   Effect.mapError((cause: unknown) =>
-    cause instanceof CliError.UserError ? cause : userError(`${prefix}${describe(cause)}`, cause),
+    Schema.is(CliError.UserError)(cause) ? cause : userError(`${prefix}${describe(cause)}`, cause),
   );
 
 /**
@@ -224,6 +227,42 @@ const startedAs = process.env.MITOME_COMMAND ?? shellCommand(["bun", process.arg
 
 /** The command that signs in to `id`. */
 const signInCommand = (id: string) => `${startedAs} auth login ${id}`;
+
+/**
+ * One line per Provider, aligned: its state, the method and source of a ready credential, else
+ * the command that signs in, if it has a method to sign in by. Where it is kept is shown only
+ * when one Provider was asked for.
+ */
+const statusLines = (shown: ReadonlyArray<Mitome.ProviderCredential>, one: boolean) => {
+  const width = Math.max(...shown.map(({ id }) => id.length)) + 3;
+  return shown.map(({ id, ready, method, source, where, problem, methods }) =>
+    [
+      id.padEnd(width),
+      (ready ? "ready" : problem === undefined ? "missing" : "unusable").padEnd(9),
+      ready
+        ? `${(method ?? "").padEnd(8)}${[source, one ? where : undefined].filter(Predicate.isNotUndefined).join("  ")}`
+        : (problem ?? (methods.length > 0 ? signInCommand(id) : "")),
+    ]
+      .join("")
+      .trimEnd(),
+  );
+};
+
+/** One choice of a list on the terminal; none made is the command's failure. */
+const pick = <A>(message: string, choices: ReadonlyArray<{ title: string; value: A }>) =>
+  Prompt.run(Prompt.Select({ message, choices })).pipe(
+    Effect.mapError(() => userError("Nothing chosen.")),
+  );
+
+/** A sign-in that fails, as the command's failure: its exit status kept, if it has one. */
+const failed = (cause: Error) => {
+  // A sign-in that ran a program fails with its exit status; the command exits with it, but
+  // never with success or a status the system would truncate.
+  const status = Runtime.getErrorExitCode(cause);
+  return Object.assign(userError(describe(cause)), {
+    [Runtime.errorExitCode]: Number.isInteger(status) && status >= 1 && status <= 255 ? status : 1,
+  });
+};
 
 /**
  * The terminal's command line for one Configuration: with no subcommand the terminal itself;
@@ -452,7 +491,9 @@ export const terminalCli = <
 
   /** Lists declared Providers and their catalog hints; nothing is acquired or authenticated. */
   const listProviders = Effect.gen(function* () {
-    if (declared.length === 0) return yield* Console.log("No Providers declared.");
+    if (declared.length === 0) {
+      return yield* Console.log("No Providers declared.");
+    }
     const lines = declared.flatMap(({ id, modelIds, models }) => [
       id,
       ...[...new Set([...modelIds, ...Object.keys(models)])].map((modelId) => {
@@ -460,7 +501,9 @@ export const terminalCli = <
         return `  ${id}/${modelId}${window === undefined ? "" : ` (context window ${window})`}`;
       }),
     ]);
-    if (configuration.model !== undefined) lines.push(`default: ${configuration.model}`);
+    if (configuration.model !== undefined) {
+      lines.push(`default: ${configuration.model}`);
+    }
     lines.push("Catalogs are hints; any Provider-native Model id can be selected.");
     yield* Console.log(lines.join("\n"));
   });
@@ -469,26 +512,6 @@ export const terminalCli = <
     userError(
       `Unknown Provider "${id}"; declared: ${declared.map((p) => p.id).join(", ") || "none"}`,
     );
-
-  /**
-   * One line per Provider, aligned: its state, the method and source of a ready credential, else
-   * the command that signs in, if it has a method to sign in by. Where it is kept is shown only
-   * when one Provider was asked for.
-   */
-  const statusLines = (shown: ReadonlyArray<Mitome.ProviderCredential>, one: boolean) => {
-    const width = Math.max(...shown.map(({ id }) => id.length)) + 3;
-    return shown.map(({ id, ready, method, source, where, problem, methods }) =>
-      [
-        id.padEnd(width),
-        (ready ? "ready" : problem === undefined ? "missing" : "unusable").padEnd(9),
-        ready
-          ? `${(method ?? "").padEnd(8)}${[source, one ? where : undefined].filter(Predicate.isNotUndefined).join("  ")}`
-          : (problem ?? (methods.length > 0 ? signInCommand(id) : "")),
-      ]
-        .join("")
-        .trimEnd(),
-    );
-  };
 
   /** Each Provider's credential, or the named one's. */
   const authStatus = (providerId: Option.Option<string>) =>
@@ -522,7 +545,9 @@ export const terminalCli = <
     Effect.gen(function* () {
       const named = Option.getOrUndefined(providerId);
       const found = named === undefined ? undefined : declared.find(({ id }) => id === named);
-      if (named !== undefined && found === undefined) return yield* unknownProvider(named);
+      if (named !== undefined && found === undefined) {
+        return yield* unknownProvider(named);
+      }
       const wanted = Option.getOrUndefined(method);
       const offered = (provider: Provider.AnyProvider) =>
         provider.methods.filter(
@@ -538,10 +563,6 @@ export const terminalCli = <
       }
       // Read only when a list shows it.
       const credentials = yield* Effect.cached(configuration.credentials);
-      const pick = <A>(message: string, choices: ReadonlyArray<{ title: string; value: A }>) =>
-        Prompt.run(Prompt.Select({ message, choices })).pipe(
-          Effect.mapError(() => userError("Nothing chosen.")),
-        );
       const eligible = declared.filter((candidate) => offered(candidate).length > 0);
       const states = found === undefined && eligible.length > 1 ? yield* credentials : [];
       const provider =
@@ -578,17 +599,6 @@ export const terminalCli = <
         ),
       };
     });
-
-  /** A sign-in that fails, as the command's failure: its exit status kept, if it has one. */
-  const failed = (cause: Error) => {
-    // A sign-in that ran a program fails with its exit status; the command exits with it, but
-    // never with success or a status the system would truncate.
-    const status = Runtime.getErrorExitCode(cause);
-    return Object.assign(userError(describe(cause)), {
-      [Runtime.errorExitCode]:
-        Number.isInteger(status) && status >= 1 && status <= 255 ? status : 1,
-    });
-  };
 
   /**
    * Signs in to the chosen Provider by the chosen method, asking the person on the terminal, or

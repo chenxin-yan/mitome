@@ -1,5 +1,6 @@
 import * as BunServices from "@effect/platform-bun/BunServices";
-import { Cause, Effect, Layer, Logger, Runtime, type Scope } from "effect";
+import { Cause, Effect, Layer, Logger, Runtime } from "effect";
+import type { Scope } from "effect";
 import { CliOutput } from "effect/cli";
 
 const platform = Layer.merge(BunServices.layer, CliOutput.layer(CliOutput.defaultFormatter()));
@@ -10,6 +11,12 @@ const reported = (cause: Cause.Cause<unknown>) =>
     [Runtime.errorReported]: false,
     [Runtime.errorExitCode]: Runtime.getErrorExitCode(Cause.squash(cause)),
   });
+
+/**
+ * A closing terminal sends SIGHUP to its whole process group: shut down as on SIGTERM, within the
+ * grace, instead of dying before cleanup.
+ */
+const hangUp = () => void process.emit("SIGTERM");
 
 /**
  * A command line as the process's program, for `BunRuntime.runMain`: it gets the platform's
@@ -23,15 +30,9 @@ export const asProgram = <E>(
   ) => Effect.Effect<void, E, Layer.Success<typeof platform> | Scope.Scope>,
 ): Effect.Effect<void, Error> =>
   Effect.gen(function* () {
-    // A closing terminal sends SIGHUP to its whole process group: shut down as on SIGTERM, within
-    // the grace, instead of dying before cleanup.
     yield* Effect.acquireRelease(
-      Effect.sync(() => {
-        const hangUp = () => void process.emit("SIGTERM");
-        process.on("SIGHUP", hangUp);
-        return hangUp;
-      }),
-      (hangUp) => Effect.sync(() => void process.off("SIGHUP", hangUp)),
+      Effect.sync(() => void process.on("SIGHUP", hangUp)),
+      () => Effect.sync(() => void process.off("SIGHUP", hangUp)),
     );
     yield* run(process.argv.slice(2));
   }).pipe(

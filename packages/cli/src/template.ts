@@ -4,15 +4,12 @@
 // oxlint-disable-next-line eslint/no-restricted-imports
 import { rmdir } from "node:fs/promises";
 import { Effect, FileSystem, Path } from "effect";
-import {
-  exampleAgentSource,
-  gitignoreSource,
-  pinnedDependencies,
-  type ProviderChoice,
-} from "create-mitome/template";
+import { exampleAgentSource, gitignoreSource, pinnedDependencies } from "create-mitome/template";
+import type { ProviderChoice } from "create-mitome/template";
 import cliPackage from "../package.json" with { type: "json" };
 import { runtimeError } from "./errors.js";
-import { type Shell, shell, shellQuote } from "./shell.js";
+import { shell, shellQuote } from "./shell.js";
+import type { Shell } from "./shell.js";
 
 export { type Shell, shell, shellQuote } from "./shell.js";
 import { newCommand, quitCommand, starterKeys } from "./terminal/keys.js";
@@ -224,7 +221,9 @@ export const writeConfiguration = Effect.fnUntraced(function* (directory: string
   ) {
     missing.unshift(at);
     // A root that does not exist, such as a missing drive, is its own parent; making it says why.
-    if (path.dirname(at) === at) break;
+    if (path.dirname(at) === at) {
+      break;
+    }
   }
   const made: Array<string> = [];
   const written: Array<string> = [];
@@ -266,7 +265,9 @@ export const writeConfiguration = Effect.fnUntraced(function* (directory: string
               () => false,
             ),
           );
-          if (!removed) break;
+          if (!removed) {
+            break;
+          }
         }
       }),
     ),

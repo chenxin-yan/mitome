@@ -9,10 +9,10 @@ import { Provider } from "@mitome/core";
 import {
   apiKeyClientLayer,
   apiKeyOf,
-  type ApiKeyOption,
   apiKeyStatus,
   apiKeyMethods,
 } from "../shared/api-key-client.js";
+import type { ApiKeyOption } from "../shared/api-key-client.js";
 import { defaultApiKeyEnv } from "./defaults.js";
 import { transportLayer } from "./transport.js";
 import { knownModelIds, knownModelMetadata } from "./models.js";

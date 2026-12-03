@@ -1,4 +1,5 @@
-import { type Effect, type Layer, Schema } from "effect";
+import { Schema } from "effect";
+import type { Effect, Layer } from "effect";
 import type { LanguageModel, Prompt } from "effect/ai";
 import type {
   ExecutionLimitError,
@@ -64,7 +65,9 @@ export const parseQualifiedModelId = (
   qualifiedModelId: string,
 ): { readonly providerId: string; readonly modelId: string } | undefined => {
   const separator = qualifiedModelId.indexOf("/");
-  if (separator <= 0 || separator === qualifiedModelId.length - 1) return undefined;
+  if (separator <= 0 || separator === qualifiedModelId.length - 1) {
+    return undefined;
+  }
   return {
     providerId: qualifiedModelId.slice(0, separator),
     modelId: qualifiedModelId.slice(separator + 1),

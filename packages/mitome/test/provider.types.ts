@@ -1,4 +1,5 @@
-import { Effect, Layer, type Types } from "effect";
+import { Effect, Layer } from "effect";
+import type { Types } from "effect";
 import { LanguageModel } from "effect/ai";
 import { Provider } from "../src/index.js";
 

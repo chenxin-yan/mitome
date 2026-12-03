@@ -1,7 +1,8 @@
-import { Context, type Effect, Schema } from "effect";
+import { Context, Schema } from "effect";
+import type { Effect } from "effect";
 import type { Prompt } from "effect/ai";
 import type { SessionFencedError, SessionReleasedError, SessionSaveError } from "./errors.js";
-import { type TurnControl, TurnControlId } from "./internal.js";
+import type { TurnControlId, TurnControl } from "./internal.js";
 import type { Session } from "./session.js";
 
 /**

@@ -9,8 +9,8 @@ describe("configDirectory", () => {
       configDirectory({ MITOME_HOME: "/repo/.dev-home", XDG_CONFIG_HOME: "/xdg" }, "linux"),
     ).toBe("/repo/.dev-home");
     expect(
-      configDirectory({ MITOME_HOME: "C:\\repo\\.dev-home", APPDATA: "/appdata" }, "win32"),
-    ).toBe("C:\\repo\\.dev-home");
+      configDirectory({ MITOME_HOME: String.raw`C:\repo\.dev-home`, APPDATA: "/appdata" }, "win32"),
+    ).toBe(String.raw`C:\repo\.dev-home`);
   });
 
   it("uses XDG_CONFIG_HOME before every platform fallback", () => {
@@ -65,16 +65,20 @@ describe("configuredPath", () => {
 
   it("takes on Windows only a path with a drive or a UNC root", () => {
     for (const qualified of [
-      "C:\\mitome\\auth.json",
+      String.raw`C:\mitome\auth.json`,
       "C:/mitome/auth.json",
-      "\\\\server\\share\\auth.json",
+      String.raw`\\server\share\auth.json`,
       "//server/share/auth.json",
     ]) {
       expect(configuredPath(qualified, "win32")).toBe(qualified);
     }
     expect(configuredPath("~/mitome", "win32")).toBe(win32.join(homedir(), "mitome"));
     // Each of these is on the current drive, or relative to it: another place from another drive.
-    for (const driveRelative of ["/var/mitome/auth.json", "\\mitome\\auth.json", "C:auth.json"]) {
+    for (const driveRelative of [
+      "/var/mitome/auth.json",
+      String.raw`\mitome\auth.json`,
+      "C:auth.json",
+    ]) {
       expect(() => configuredPath(driveRelative, "win32")).toThrow(
         new TypeError(`"${driveRelative}" must be an absolute path or start with ~/`),
       );
@@ -88,8 +92,11 @@ describe("stateDirectory", () => {
       stateDirectory({ MITOME_HOME: "/repo/.dev-home", XDG_STATE_HOME: "/xdg" }, "linux"),
     ).toBe("/repo/.dev-home");
     expect(
-      stateDirectory({ MITOME_HOME: "C:\\repo\\.dev-home", LOCALAPPDATA: "/local" }, "win32"),
-    ).toBe("C:\\repo\\.dev-home");
+      stateDirectory(
+        { MITOME_HOME: String.raw`C:\repo\.dev-home`, LOCALAPPDATA: "/local" },
+        "win32",
+      ),
+    ).toBe(String.raw`C:\repo\.dev-home`);
   });
 
   it("uses XDG_STATE_HOME before every platform fallback", () => {

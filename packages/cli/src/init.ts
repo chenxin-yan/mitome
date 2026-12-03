@@ -6,10 +6,10 @@ import {
   customModel,
   knownModelIds,
   modelChoices,
-  type ProviderChoice,
   providerChoices,
   validateModelId,
 } from "create-mitome/template";
+import type { ProviderChoice } from "create-mitome/template";
 import { describe, runtimeError, userError } from "./errors.js";
 import {
   bunInstallerEnv,
@@ -83,7 +83,9 @@ const installedVersion = Effect.fnUntraced(function* (directory: string, name: s
         Effect.orElseSucceed(() => undefined),
       );
     }
-    if (from === path.dirname(from)) return undefined;
+    if (from === path.dirname(from)) {
+      return undefined;
+    }
   }
 });
 
@@ -100,7 +102,9 @@ const installedMismatch = Effect.fnUntraced(function* (directory: string) {
       Effect.map(installedVersion(directory, name), (installed) => ({ name, version, installed })),
   );
   const wrong = found.filter(({ version, installed }) => installed !== version);
-  if (wrong.length === 0) return undefined;
+  if (wrong.length === 0) {
+    return undefined;
+  }
   return wrong
     .map(
       ({ name, version, installed }) =>

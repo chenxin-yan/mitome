@@ -1,4 +1,5 @@
-import { terminal, type TerminalOptions } from "@mitome/cli";
+import { terminal } from "@mitome/cli";
+import type { TerminalOptions } from "@mitome/cli";
 
 /** The starter keys `mitome init` writes, and a key that runs the billing Command. */
 export const keys: TerminalOptions = {

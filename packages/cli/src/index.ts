@@ -7,9 +7,11 @@
  */
 import type { Provider } from "@mitome/core";
 import type { Effect } from "effect";
-import { type TerminalConfiguration, terminalCli } from "./commands.js";
+import { terminalCli } from "./commands.js";
+import type { TerminalConfiguration } from "./commands.js";
 import { asProgram } from "./program.js";
-import { controls, type TerminalOptions } from "./terminal/options.js";
+import { controls } from "./terminal/options.js";
+import type { TerminalOptions } from "./terminal/options.js";
 
 export type { TerminalConfiguration } from "./commands.js";
 export type { Binding, Control, TerminalOptions } from "./terminal/options.js";
