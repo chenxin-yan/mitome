@@ -20,19 +20,26 @@
   "type": "module",
   "sideEffects": false,
   "imports": {
-    "#shell": "./dist/shell.js"
+    "#shell": {
+      "@mitome/source": "./src/shell.ts",
+      "default": "./dist/shell.js"
+    }
   },
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
+      "@mitome/source": "./src/index.ts",
       "default": "./dist/index.js"
     },
     "./init": {
-      "types": "./dist/init-program.d.ts",
+      "@mitome/source": "./src/init-program.ts",
       "default": "./dist/init-program.js"
     }
   },
   "publishConfig": {
+    "exports": {
+      ".": "./dist/index.js",
+      "./init": "./dist/init-program.js"
+    },
     "access": "public"
   },
   "scripts": {

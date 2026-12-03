@@ -125,6 +125,7 @@ jobs:
       - run: pnpm run build:pkgs
       - run: node scripts/release.ts pack "$RUNNER_TEMP/release-packages"
       - run: pnpm test
+      - run: pnpm run test:dist
         env:
           MITOME_RELEASE_ARTIFACTS: ${{ runner.temp }}/release-packages
       - uses: actions/upload-artifact@v7

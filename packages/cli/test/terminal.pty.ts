@@ -1,6 +1,7 @@
 // Bare `mitome`, the launcher running the offline fixture's program, in a real pseudo-terminal
 // (Bun.Terminal): real raw mode, real keys and real signals. Runs on the Bun runtime; POSIX only, so
 // it is skipped on Windows.
+// @module-tag dist
 import { afterAll, beforeEach, describe, expect, test } from "vite-plus/test";
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
