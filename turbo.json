@@ -12,7 +12,7 @@
         "$TURBO_ROOT$/packages/providers/src/openai/defaults.ts",
         "$TURBO_ROOT$/packages/providers/src/openai-codex/defaults.ts",
         "$TURBO_ROOT$/packages/create-mitome/package.json",
-        "$TURBO_ROOT$/bun.lock"
+        "$TURBO_ROOT$/pnpm-lock.yaml"
       ],
       "outputs": [
         "packages/providers/src/openai/models.ts",
