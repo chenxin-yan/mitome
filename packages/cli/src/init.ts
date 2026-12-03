@@ -19,6 +19,7 @@ import {
   liveInstallCommand,
   shell,
   signIn,
+  signInCommand,
   writeConfiguration,
 } from "./template.js";
 
@@ -190,9 +191,16 @@ export const initConfiguration = Effect.fnUntraced(function* (options: InitOptio
       ),
     ),
   );
+  const { apiKey, oauth } = choice.provider;
   // As the launcher was started, so that a wrapper's commands run the wrapper again.
   const started = process.env.MITOME_COMMAND ?? "mitome";
-  const nextSteps = [signIn(choice.provider, shell, started), started];
+  const nextSteps = [
+    signIn(choice.provider, shell, started),
+    ...(apiKey !== undefined && oauth !== undefined
+      ? [`or sign in with OAuth instead: ${signInCommand(choice.provider, started)} --method oauth`]
+      : []),
+    started,
+  ];
   const install = liveInstallCommand();
   if (options.noInstall) {
     return yield* Console.log(

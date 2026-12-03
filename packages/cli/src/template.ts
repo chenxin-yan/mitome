@@ -145,6 +145,16 @@ In PowerShell:
 ${signIn(provider, "powershell")}
 \`\`\`
 `
+}${
+  provider.apiKey === undefined || provider.oauth === undefined
+    ? ""
+    : `
+Or sign in with OAuth instead, to ${provider.oauth.where}; an API key that is found takes precedence:
+
+\`\`\`sh
+${signInCommand(provider)} --method oauth
+\`\`\`
+`
 }
 ## Run
 

@@ -22,6 +22,7 @@ import { TestConsole } from "effect/testing";
 import { CliOutput } from "effect/cli";
 import cliPackage from "../package.json" with { type: "json" };
 import { terminalCli } from "../src/commands.ts";
+import { config as anthropicConfig, work as anthropicWork } from "./fixtures/anthropic/config.ts";
 import { config as dualConfig } from "./fixtures/dual.ts";
 import { config } from "./fixtures/config/config.ts";
 import { config as history } from "./fixtures/history/config.ts";
@@ -560,15 +561,102 @@ describe("mitome providers and auth", () => {
     }),
   );
 
+  // The fake `ant` is a POSIX shell script; Windows cannot run it, so this test is skipped there.
+  it.effect.skipIf(process.platform === "win32")(
+    "reports an API key beside a sign-in and signs in and out through Anthropic's ant for the Provider's profile",
+    () =>
+      Effect.gen(function* () {
+        const bin = join(directory, "bin");
+        const empty = join(directory, "empty-bin");
+        const anthropicHome = join(directory, "anthropic-home");
+        yield* Effect.promise(async () => {
+          await mkdir(bin, { recursive: true });
+          await mkdir(empty, { recursive: true });
+          await mkdir(anthropicHome, { recursive: true });
+          // Records its arguments and exits with FAKE_ANT_EXIT, using only shell builtins.
+          await writeFile(
+            join(bin, "ant"),
+            '#!/bin/sh\necho "ant:$*" >> "$MITOME_FIXTURE_LOG"\nexit "${FAKE_ANT_EXIT:-0}"\n',
+            { mode: 0o755 },
+          );
+        });
+        const variables = [
+          "PATH",
+          "HOME",
+          "ANTHROPIC_CONFIG_DIR",
+          "ANTHROPIC_API_KEY",
+          "FAKE_ANT_EXIT",
+        ] as const;
+        const saved = variables.map((name) => process.env[name]);
+        const restore = Effect.sync(() =>
+          variables.forEach((name, index) => {
+            const value = saved[index];
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+          }),
+        );
+        const mitome = terminalCli(anthropicConfig);
+        const work = terminalCli(anthropicWork);
+        const auth = (operation: string, run = mitome) =>
+          cli(["auth", operation, "anthropic", "--method", "oauth"], { run });
+        const [missing, unready, present, login, logout, other, failed, absent] = yield* Effect.gen(
+          function* () {
+            // Nothing here may reach the person's own `ant` or Anthropic profiles.
+            process.env.PATH = bin;
+            process.env.HOME = anthropicHome;
+            process.env.ANTHROPIC_CONFIG_DIR = anthropicHome;
+            delete process.env.ANTHROPIC_API_KEY;
+            const missing = yield* cli(["auth", "status"], { run: mitome });
+            const unready = yield* cli(["run", "--model", "anthropic/claude-sonnet-5", "hi"], {
+              run: mitome,
+            });
+            process.env.ANTHROPIC_API_KEY = "secret-value";
+            const present = yield* cli(["auth", "status"], { run: mitome });
+            const login = yield* auth("login");
+            const logout = yield* auth("logout");
+            const other = [yield* auth("login", work), yield* auth("logout", work)];
+            process.env.FAKE_ANT_EXIT = "3";
+            const failed = yield* auth("login");
+            process.env.PATH = empty;
+            const absent = yield* auth("login");
+            return [missing, unready, present, login, logout, other, failed, absent] as const;
+          },
+        ).pipe(Effect.ensuring(restore));
+        expect(missing.logs).toMatch(/^anthropic   missing  bun \S+ auth login anthropic$/);
+        // Starting without a credential says what is missing, then the command that signs in.
+        expect(unready.errors).toMatch(
+          /Anthropic profile "mitome" is not signed in\. Run: bun \S+ auth login anthropic/,
+        );
+        expect(present.logs).toBe("anthropic   ready    apiKey  ANTHROPIC_API_KEY (environment)");
+        expect(Exit.isSuccess(login.exit)).toBe(true);
+        expect(Exit.isSuccess(logout.exit)).toBe(true);
+        for (const result of other) expect(Exit.isSuccess(result.exit)).toBe(true);
+        expect(Exit.isFailure(failed.exit)).toBe(true);
+        expect(failed.errors).toContain("ant auth login --profile=mitome exited with status 3.");
+        expect(Exit.isFailure(absent.exit)).toBe(true);
+        expect(absent.errors).toContain("`ant` is not on PATH");
+        // A Configuration reading another profile signs in and out of that profile, never `mitome`.
+        expect(yield* events).toEqual([
+          "ant:auth login --profile=mitome",
+          "ant:auth logout --profile=mitome",
+          "ant:auth login --profile=work",
+          "ant:auth logout --profile=work",
+          "ant:auth login --profile=mitome",
+        ]);
+      }),
+  );
+
   // The fake `codex` is a POSIX shell script; Windows cannot run it, so this test is skipped there.
   it.effect.skipIf(process.platform === "win32")(
     "asks for the Provider, then its method, and signs in to Codex by a device code in Mitome's Codex home",
     () =>
       Effect.gen(function* () {
         const bin = join(directory, "codex-bin");
+        const anthropicHome = join(directory, "codex-test-anthropic");
         const home = join(process.env.MITOME_HOME ?? "", "codex");
         yield* Effect.promise(async () => {
           await mkdir(bin, { recursive: true });
+          await mkdir(anthropicHome, { recursive: true });
           // Records its home and arguments; signing in writes a sign-in as `codex login` does.
           const signedIn = JSON.stringify({
             tokens: { access_token: "a", refresh_token: "r", account_id: "acc" },
@@ -579,7 +667,13 @@ describe("mitome providers and auth", () => {
             { mode: 0o755 },
           );
         });
-        const variables = ["PATH", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"] as const;
+        const variables = [
+          "PATH",
+          "HOME",
+          "ANTHROPIC_CONFIG_DIR",
+          "ANTHROPIC_API_KEY",
+          "OPENAI_API_KEY",
+        ] as const;
         const saved = variables.map((name) => process.env[name]);
         const restore = Effect.sync(() =>
           variables.forEach((name, index) => {
@@ -591,8 +685,10 @@ describe("mitome providers and auth", () => {
         const run = terminalCli(providersConfig);
         const onTerminal = { terminal: true, stdoutTerminal: true, run } as const;
         const results = yield* Effect.gen(function* () {
-          // Nothing here may reach the person's own `codex` or keys.
+          // Nothing here may reach the person's own `codex`, `ant` or keys.
           process.env.PATH = bin;
+          process.env.HOME = anthropicHome;
+          process.env.ANTHROPIC_CONFIG_DIR = anthropicHome;
           process.env.ANTHROPIC_API_KEY = "secret-value";
           delete process.env.OPENAI_API_KEY;
           return {
