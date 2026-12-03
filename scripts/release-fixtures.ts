@@ -217,7 +217,9 @@ const kept = await Effect.runPromise(
   ),
 );
 if (kept !== 1) throw new Error("jsonlTranscripts did not keep the conversation.");
-if (typeof terminal !== "function") throw new Error("@mitome/cli did not export the terminal Host.");
+if (terminal.submit.id !== "mitome/terminal/submit") {
+  throw new Error("@mitome/cli did not export the terminal Host and its controls.");
+}
 `,
   );
   // Typechecking the consumer against the packed declarations is the leak gate:
