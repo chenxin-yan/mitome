@@ -230,9 +230,10 @@ if (typeof terminal !== "function") throw new Error("@mitome/cli did not export 
   await symlink(nodeModules, join(createdDirectory, "node_modules"), "dir");
   await run([process.execPath, "x", "tsc", "-p", join(createdDirectory, "tsconfig.json")]);
   if (suppliedArchives) {
-    // The CLI as npm installs it, with Bun from its `bun` dependency: the launcher runs a program
-    // that passes a Configuration to the terminal Host.
+    // The CLI as npm installs it, with Bun from its `bun` dependency: the launcher runs `mitome
+    // init`, a program of the CLI's own, which writes the default Configuration.
     const cliConsumer = join(temporaryDirectory, "cli-consumer");
+    const home = join(temporaryDirectory, "cli-home");
     await mkdir(cliConsumer);
     await writeFile(
       join(cliConsumer, "package.json"),
@@ -243,22 +244,27 @@ if (typeof terminal !== "function") throw new Error("@mitome/cli did not export 
         overrides: dependencies,
       }),
     );
-    await writeFile(
-      join(cliConsumer, "index.ts"),
-      `import { BunRuntime } from "@effect/platform-bun";
-import { terminal } from "@mitome/cli";
-import { Agent, Mitome } from "@mitome/core";
-
-terminal(Mitome.make({ agent: Agent.make({}) })).pipe(BunRuntime.runMain);
-`,
-    );
     await run(["npm", "install", "--ignore-scripts", "--no-audit", "--no-fund"], cliConsumer);
     const child = Bun.spawn(
-      ["node", join(cliConsumer, "node_modules/.bin/mitome"), "--config", "index.ts", "--version"],
-      { cwd: cliConsumer, stdout: "pipe", stderr: "inherit" },
+      [
+        "node",
+        join(cliConsumer, "node_modules/.bin/mitome"),
+        "init",
+        "--provider",
+        "openai",
+        "--model",
+        "gpt-5.6",
+        "--no-install",
+      ],
+      {
+        cwd: cliConsumer,
+        env: { ...process.env, MITOME_HOME: home },
+        stdout: "pipe",
+        stderr: "inherit",
+      },
     );
     const output = await new Response(child.stdout).text();
-    if ((await child.exited) !== 0 || output.trim() !== `mitome v${cli.version}`) {
+    if ((await child.exited) !== 0 || !(await Bun.file(join(home, "config.ts")).exists())) {
       throw new Error(`The installed mitome launcher failed: ${output}`);
     }
   }
