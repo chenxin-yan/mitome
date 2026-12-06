@@ -45,7 +45,7 @@ Work explicitly queued for a separate Turn after preceding work, with its own ap
 _Avoid_: Steering, implicit retry, another Step
 
 **Message**:
-One user, Agent, or Tool contribution to a Session, holding plain data: what a schema encodes a live value to, not the live value.
+One user, Agent, or Tool contribution to a Session, holding plain data: what a schema encodes a live value to, not the live value. A Message is kept exactly as its JSON form reads back, in memory and in every store, so reopening a conversation gives back what was there.
 _Avoid_: Prompt, request
 
 **Instructions**:
@@ -145,7 +145,7 @@ A model available through a Provider that an Agent uses to generate Steps.
 _Avoid_: Provider, LLM
 
 **Qualified Model id**:
-A Provider-qualified identity written as `provider/model`, consisting of a Provider id and a Provider-native Model id.
+A Provider-qualified identity written as `provider/model`, consisting of a Provider id and a Provider-native Model id. It splits at the first `/`: a Provider id is not empty and holds no `/`, while a Model id may (`openrouter/org/model`).
 _Avoid_: Model name, model key
 
 **Model catalog**:

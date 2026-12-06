@@ -15,7 +15,7 @@ Two narrow contracts cross the Host seam, and one Host supplies both:
 
 They are separate because their callers, stakes and defaults differ, and because the interaction will grow while the Approval path must stay small. A status line was left out of the interaction: only a terminal has one.
 
-On a Channel, only the Principal whose Message started the Turn may answer its Approvals; `CONTEXT.md` already gives that Principal its control decisions. A scheduled run has no such Principal, so its asks are denied. A rule naming other approvers can be added when a shared Agent needs it.
+On a Channel, only the Principal whose Message started the Turn may answer its Approvals; `GLOSSARY.md` already gives that Principal its control decisions. A scheduled run has no such Principal, so its asks are denied. A rule naming other approvers can be added when a shared Agent needs it.
 
 ## Considered options
 

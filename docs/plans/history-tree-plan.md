@@ -13,7 +13,7 @@ Status: approved by the owner on 2026-11-24 and recorded as [ADR-0066](../adr/00
 ## Words
 
 - **Entry**: the Messages committed together, with an id and the id of its parent. Normally one Step: the Model's response and the results of the Tool calls it asked for, plus any Messages the program staged before it (such as the prompt).
-- **Transcript**, **History tree**, **Branch**, **Execution position**: as in `CONTEXT.md`. The position is the Entry the next commit goes under.
+- **Transcript**, **History tree**, **Branch**, **Execution position**: as in `GLOSSARY.md`. The position is the Entry the next commit goes under.
 
 ## Kernel (`@mitome/core`, `session/`)
 
