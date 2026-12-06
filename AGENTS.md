@@ -14,7 +14,7 @@ Keep package tests in `test/` beside `src/`. Group by feature, not by runner. Us
 
 ### Domain docs
 
-Use the single-context layout with root `CONTEXT.md` and `docs/adr/`. See `docs/agents/domain.md`.
+Use the single-context layout with root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
 
 ### Packaging
 
