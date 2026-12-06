@@ -1,6 +1,6 @@
 # Mitome
 
-Mitome lets people define and run AI Agents for their own use cases. This glossary describes the accepted domain; the [library plan](docs/plans/effect-native-library.md) distinguishes target behavior from current implementation.
+Mitome lets people define and run AI Agents for their own use cases. This glossary describes the accepted domain; the [MVP plan](docs/plans/mvp-plan.md) says what is built, and the [library plan](docs/plans/effect-native-library.md) what comes after it.
 
 ## Language
 
@@ -45,7 +45,7 @@ Work explicitly queued for a separate Turn after preceding work, with its own ap
 _Avoid_: Steering, implicit retry, another Step
 
 **Message**:
-One user, Agent, or Tool contribution to a Session, holding plain data: what a schema encodes a live value to, not the live value.
+One user, Agent, or Tool contribution to a Session, holding plain data: what a schema encodes a live value to, not the live value. A Message is kept exactly as its JSON form reads back, in memory and in every store, so reopening a conversation gives back what was there.
 _Avoid_: Prompt, request
 
 **Instructions**:
@@ -101,7 +101,7 @@ A named capability explicitly exposed to a Model for inspecting or affecting som
 _Avoid_: Function, command, service
 
 **Command**:
-A named ability a person invokes by typing `/name` at the start of an input, where a Tool is called by the Model. An Extension names its own; a Command takes the text after its name and returns what the Host should do next: show text, or start a Turn.
+A named ability an Extension declares, which a Host can offer to a person (for example by typing `/name` at the start of an input), where a Tool is called by the Model. A Command takes the text after its name and returns what the Host should do next: show text, or start a Turn.
 _Avoid_: Tool, Action, slash command, shortcut
 
 **Tool Call**:
@@ -145,7 +145,7 @@ A model available through a Provider that an Agent uses to generate Steps.
 _Avoid_: Provider, LLM
 
 **Qualified Model id**:
-A Provider-qualified identity written as `provider/model`, consisting of a Provider id and a Provider-native Model id.
+A Provider-qualified identity written as `provider/model`, consisting of a Provider id and a Provider-native Model id. It splits at the first `/`: a Provider id is not empty and holds no `/`, while a Model id may (`openrouter/org/model`).
 _Avoid_: Model name, model key
 
 **Model catalog**:

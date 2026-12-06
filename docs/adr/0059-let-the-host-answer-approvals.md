@@ -15,7 +15,9 @@ Two narrow contracts cross the Host seam, and one Host supplies both:
 
 They are separate because their callers, stakes and defaults differ, and because the interaction will grow while the Approval path must stay small. A status line was left out of the interaction: only a terminal has one.
 
-On a Channel, only the Principal whose Message started the Turn may answer its Approvals; `CONTEXT.md` already gives that Principal its control decisions. A scheduled run has no such Principal, so its asks are denied. A rule naming other approvers can be added when a shared Agent needs it.
+A decision may say why, as other harnesses let it. A policy or an Extension policy answers `{ ask: reason }`, which the approver is shown with the call, or `{ deny: reason }`, and an approver answers `{ deny: reason }`; the Model is told `Tool call was denied by policy: <reason>` or `Tool call was not approved: <reason>`, and a decision without a reason keeps its fixed sentence. The decision kept is the first of the strictest kind, with its reason. Anything the gate does not recognise as an allow or an ask denies, and an approver's reason is used only when it is a string, since the approver may come from another copy of the package. A reason is kept with the conversation and sent to the Provider, so it must hold no secret.
+
+On a Channel, only the Principal whose Message started the Turn may answer its Approvals; `GLOSSARY.md` already gives that Principal its control decisions. A scheduled run has no such Principal, so its asks are denied. A rule naming other approvers can be added when a shared Agent needs it.
 
 ## Considered options
 
