@@ -1,6 +1,6 @@
 import { TranscriptId } from "@mitome/core";
 import type { Agent, Mitome, Provider } from "@mitome/core";
-import { Console, Effect, Option, Predicate, Stdio, Stream } from "effect";
+import { Console, Effect, Option, Predicate, Schema, Stdio, Stream } from "effect";
 import type { Scope } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import { signInCommand } from "./auth.js";
@@ -82,7 +82,7 @@ const writeResult = Effect.fnUntraced(function* (text: string) {
 
 const failingWith = (prefix: string) =>
   Effect.mapError((cause: unknown) =>
-    cause instanceof CliError.UserError ? cause : userError(`${prefix}${describe(cause)}`, cause),
+    Schema.is(CliError.UserError)(cause) ? cause : userError(`${prefix}${describe(cause)}`, cause),
   );
 
 /**
