@@ -155,6 +155,7 @@ const isPlainRecord = (value: unknown): value is Fields => {
 const freezePlainData = <A>(value: A): void => {
   const seen = new Set<object>();
   // A work list rather than recursion, so nesting as deep as `Schema.Json` accepts is frozen too.
+  // oxlint-disable-next-line typescript/no-restricted-types -- property values of an arbitrary input are unknown until inspected
   const pending: Array<unknown> = [value];
   while (pending.length > 0) {
     const next = pending.pop();
