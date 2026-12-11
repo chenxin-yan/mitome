@@ -28,6 +28,7 @@
           "@effect/ai-openai-compat/OpenAiLanguageModel",
           "@effect/ai-openai/OpenAiClient",
           "@effect/ai-openai/OpenAiLanguageModel",
+          "@effect/platform-bun/BunPath",
           "@effect/platform-bun/BunRuntime",
           "@effect/platform-bun/BunServices",
           "@effect/platform-node-shared/NodeChildProcessSpawner",
