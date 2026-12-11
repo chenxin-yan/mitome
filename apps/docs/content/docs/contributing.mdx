@@ -23,7 +23,7 @@ Mitome is developed at [github.com/chenxin-yan/mitome](https://github.com/chenxi
 bun install
 ```
 
-Turbo runs package tasks; the root scripts below wrap it. `bun run dev:cli` runs the `mitome` launcher with `MITOME_HOME` set to the git-ignored `.dev-home`; the program it runs imports the built packages. A command it prints, such as the one that signs in, starts with `bun run dev:cli` and runs it again.
+Turbo runs package tasks; the root scripts below wrap it. `bun run dev:cli` runs the `mitome` launcher with `MITOME_HOME` set to the git-ignored `.dev-home` and `ANTHROPIC_CONFIG_DIR` to a directory inside it; the program it runs imports the built packages. A command it prints, such as the one that signs in, starts with `bun run dev:cli` and runs it again.
 
 ## Gates
 
