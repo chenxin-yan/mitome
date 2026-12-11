@@ -83,6 +83,7 @@ type LayerError<L> = L extends Layer.Layer<infer _ROut, infer E, infer _R> ? E :
 
 /** What one given `provide`, a Layer or a list, certainly builds. */
 type GivenServices<Provide> =
+  // oxlint-disable-next-line typescript/no-restricted-types -- this tests only for a list; ListServices infers each Layer from Provide
   Provide extends ReadonlyArray<unknown> ? ListServices<Provide> : LayerServices<Provide>;
 
 /**

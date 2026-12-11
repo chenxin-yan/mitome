@@ -3,6 +3,8 @@ import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
 const local = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+const unknownElement =
+  "Keep the element type or decode external values with Effect Schema where they enter.";
 const docsOutput = [
   "apps/docs/.output/",
   "apps/docs/.tanstack/",
@@ -118,6 +120,17 @@ export default defineConfig({
       "vitest/expect-expect": [
         "error",
         { assertFunctionNames: ["expect", "expectNothingDispatched", "refuses"] },
+      ],
+      "typescript/no-restricted-types": [
+        "error",
+        {
+          types: {
+            "Array<unknown>": unknownElement,
+            "ReadonlyArray<unknown>": unknownElement,
+            "Set<unknown>": unknownElement,
+            "Effect.Effect<unknown>": "Infer the result type or name it explicitly.",
+          },
+        },
       ],
       "typescript/no-unnecessary-condition": [
         "error",
