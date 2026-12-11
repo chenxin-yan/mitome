@@ -1,9 +1,10 @@
 import { createServer } from "node:http";
-import { type AddressInfo } from "node:net";
+import type { AddressInfo } from "node:net";
 import { describe, expect, it, vi } from "@effect/vitest";
 import { WebSocketServer } from "ws";
 import { Cause, ConfigProvider, Effect, Exit, Schema, Stream } from "effect";
-import { LanguageModel, type Response as AiResponse } from "effect/ai";
+import { LanguageModel } from "effect/ai";
+import type { Response as AiResponse } from "effect/ai";
 import { Provider } from "@mitome/core";
 import { fakeFetch, runWithKey, sse, toolContinuation } from "../support.js";
 import { openai } from "../../src/openai/index.js";
@@ -128,9 +129,13 @@ describe("openai", () => {
           async start(controller) {
             const enqueue = (value: string) => controller.enqueue(new TextEncoder().encode(value));
             // frames[0..2]: created, item added, first delta.
-            for (const frame of frames.slice(0, 3)) enqueue(frame);
+            for (const frame of frames.slice(0, 3)) {
+              enqueue(frame);
+            }
             await secondReleased;
-            for (const frame of frames.slice(3)) enqueue(frame);
+            for (const frame of frames.slice(3)) {
+              enqueue(frame);
+            }
             controller.close();
           },
         }),
@@ -150,7 +155,9 @@ describe("openai", () => {
         Stream.runForEach((part) =>
           Effect.sync(() => {
             parts.push(part);
-            if (part.type === "text-delta") firstOutput();
+            if (part.type === "text-delta") {
+              firstOutput();
+            }
           }),
         ),
         Effect.provide(Provider.model(provider, "gpt-5.6")),
@@ -273,12 +280,14 @@ describe("openai", () => {
               ['{"text":"hello"}'],
               functionCall,
             ),
-          ))
+          )) {
             socket.send(JSON.stringify(event));
+          }
           return;
         }
-        for (const event of streamEvents(...textStream("resp-done", "msg-done", ["done"])))
+        for (const event of streamEvents(...textStream("resp-done", "msg-done", ["done"]))) {
           socket.send(JSON.stringify(event));
+        }
       });
     });
     await new Promise<void>((resolve, reject) => {

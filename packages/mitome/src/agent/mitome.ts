@@ -28,16 +28,19 @@ import type * as Agent from "./agent.js";
 import type { TextMapping } from "./agent.js";
 import type { Result } from "./command.js";
 import {
-  type CommandFailedError,
-  type CommandNotFoundError,
   MitomeClosedError,
   ModelSelectionError,
   SignInMethodError,
   TextMappingError,
-  type TranscriptSelectionError,
+} from "./errors.js";
+import type {
+  CommandFailedError,
+  CommandNotFoundError,
+  TranscriptSelectionError,
 } from "./errors.js";
 import type * as Extension from "./extension.js";
-import { type AnyOptions, QualifiedModelIdSchema } from "./internal.js";
+import { QualifiedModelIdSchema } from "./internal.js";
+import type { AnyOptions } from "./internal.js";
 import { agentSession } from "./run.js";
 import type { make as makeSession, Session, SessionOptions } from "./session.js";
 import { Transcripts } from "./transcripts.js";
@@ -80,6 +83,7 @@ type LayerError<L> = L extends Layer.Layer<infer _ROut, infer E, infer _R> ? E :
 
 /** What one given `provide`, a Layer or a list, certainly builds. */
 type GivenServices<Provide> =
+  // oxlint-disable-next-line typescript/no-restricted-types -- this tests only for a list; ListServices infers each Layer from Provide
   Provide extends ReadonlyArray<unknown> ? ListServices<Provide> : LayerServices<Provide>;
 
 /**
@@ -103,7 +107,8 @@ type ProvidedServices<Provide> = [Provide] extends [never]
  */
 type Supplied<Keys, Provide> = "provide" extends Keys
   ? [Provided] extends [Provide]
-    ? any
+    ? // oxlint-disable-next-line typescript/no-explicit-any -- until `Provide` is inferred, anything counts as provided, as described above
+      any
     : ProvidedServices<Provide>
   : never;
 
@@ -118,6 +123,7 @@ type SuppliedConfig<Keys, Provide, Providers extends ReadonlyArray<Provider.Any>
   readonly error: unknown;
   readonly services: Supplied<Keys, Provide> | Turn | Scope.Scope | ModelServicesOf<Providers>;
   readonly use: ReadonlyArray<
+    // oxlint-disable-next-line typescript/no-explicit-any -- any Extension's Tools, which its handlers make invariant
     Extension.Extension<any, unknown, Supplied<Keys, Provide> | ModelServicesOf<Providers>>
   >;
   readonly policyServices: unknown;
@@ -315,34 +321,40 @@ export interface Configuration<
 
 type Candidate = { readonly provider: Provider.Any; readonly modelId: string };
 
+/** Fails a Model selection, saying why. */
+const selectionFailure = (detail: string) => Effect.fail(new ModelSelectionError({ detail }));
+
 /** The Model one acquisition provisions, if any. A catalog never supplies one. */
 const candidate = Effect.fnUntraced(function* (
   providers: ReadonlyArray<Provider.Any>,
   configured: QualifiedModelId<Provider.Any> | undefined,
   selection: AcquireOptions,
 ): Effect.fn.Return<Candidate | undefined, ModelSelectionError> {
-  const fail = (detail: string) => Effect.fail(new ModelSelectionError({ detail }));
   const declared = providers.map(({ id }) => id).join(", ") || "none";
   const find = (id: string) => providers.find((provider) => provider.id === id);
   if (selection.provider !== undefined && find(selection.provider) === undefined) {
-    return yield* fail(`unknown Provider "${selection.provider}" (declared: ${declared})`);
+    return yield* selectionFailure(
+      `unknown Provider "${selection.provider}" (declared: ${declared})`,
+    );
   }
   if (selection.model !== undefined) {
     const parsed = Option.getOrUndefined(
       Schema.decodeUnknownOption(QualifiedModelIdSchema)(selection.model),
     );
     if (parsed === undefined) {
-      return yield* fail(`"${selection.model}" is not a Qualified Model id (provider/model)`);
+      return yield* selectionFailure(
+        `"${selection.model}" is not a Qualified Model id (provider/model)`,
+      );
     }
     const [providerId, , modelId] = parsed;
     if (selection.provider !== undefined && providerId !== selection.provider) {
-      return yield* fail(
+      return yield* selectionFailure(
         `Model "${selection.model}" does not belong to Provider "${selection.provider}"`,
       );
     }
     const provider = find(providerId);
     if (provider === undefined) {
-      return yield* fail(`unknown Provider "${providerId}" (declared: ${declared})`);
+      return yield* selectionFailure(`unknown Provider "${providerId}" (declared: ${declared})`);
     }
     return { provider, modelId };
   }
@@ -352,23 +364,25 @@ const candidate = Effect.fnUntraced(function* (
       : Option.getOrUndefined(Schema.decodeOption(QualifiedModelIdSchema)(configured));
   // The type lets an empty Model part through (`provider/`), so a configured id can still fail here.
   if (configured !== undefined && parsed === undefined) {
-    return yield* fail(
+    return yield* selectionFailure(
       `the configured Model "${configured}" is not a Qualified Model id (provider/model)`,
     );
   }
   const provider = parsed && find(parsed[0]);
   // A Provider list that is not a tuple (a filtered array) can lack the Provider the type promised.
   if (parsed !== undefined && provider === undefined) {
-    return yield* fail(
+    return yield* selectionFailure(
       `the configured Model "${configured}" names no declared Provider (declared: ${declared})`,
     );
   }
-  if (providers.length === 0) return undefined;
+  if (providers.length === 0) {
+    return undefined;
+  }
   if (parsed === undefined || provider === undefined) {
-    return yield* fail("the Configuration sets no Model; select a Qualified Model id");
+    return yield* selectionFailure("the Configuration sets no Model; select a Qualified Model id");
   }
   if ((selection.provider ?? provider.id) !== provider.id) {
-    return yield* fail(
+    return yield* selectionFailure(
       `the Configuration sets no Model of Provider "${selection.provider}"; select a Qualified Model id`,
     );
   }
@@ -539,6 +553,32 @@ const identityText: TextMapping<string, unknown, never, never, TextMappingError>
         ),
 };
 
+/** The method named, or the only one, of the Provider's `named`. */
+const signingIn = <M extends { readonly name: Method }>(
+  id: string,
+  named: ReadonlyArray<M>,
+  name: Method | undefined,
+) =>
+  Effect.suspend(() => {
+    const method =
+      name === undefined
+        ? named.length === 1
+          ? named[0]
+          : undefined
+        : named.find((candidate) => candidate.name === name);
+    if (method !== undefined) {
+      return Effect.succeed(method);
+    }
+    return Effect.fail(
+      new SignInMethodError({
+        message:
+          named.length === 0
+            ? `${id} has nothing to sign in to`
+            : `${id}: add ${named.map((candidate) => `--method ${candidate.name}`).join(" or ")}`,
+      }),
+    );
+  });
+
 /**
  * Names an Agent with the Providers, Model and shared services it runs with. Every requirement
  * must close here: the Agent's program may need only the provided services, its `Turn` and Turn
@@ -579,40 +619,19 @@ export const make = <
   const ids = new Set<string>();
   const methods = new Map<string, ReadonlyArray<SignInMethod>>();
   for (const provider of declared) {
-    if (ids.has(provider.id)) throw new TypeError(`Duplicate Provider id "${provider.id}"`);
+    if (ids.has(provider.id)) {
+      throw new TypeError(`Duplicate Provider id "${provider.id}"`);
+    }
     ids.add(provider.id);
     methods.set(provider.id, provider.methods);
   }
-  // The method named, or the only one, of the Provider's `named`.
-  const signingIn = <M extends { readonly name: Method }>(
-    id: string,
-    named: ReadonlyArray<M>,
-    name: Method | undefined,
-  ) =>
-    Effect.suspend(() => {
-      const method =
-        name === undefined
-          ? named.length === 1
-            ? named[0]
-            : undefined
-          : named.find((candidate) => candidate.name === name);
-      if (method !== undefined) return Effect.succeed(method);
-      return Effect.fail(
-        new SignInMethodError({
-          message:
-            named.length === 0
-              ? `${id} has nothing to sign in to`
-              : `${id}: add ${named.map((candidate) => `--method ${candidate.name}`).join(" or ")}`,
-        }),
-      );
-    });
   // SAFETY: the one erasure point. This signature is what proves the Agent's requirements are
   // covered: the program's are the provided services, Turn, Scope and (only with a non-empty
   // Provider tuple) the Model services `acquire` provides; the Extensions' are the provided
   // services and the Model; Provider and text requirements are the provided services; what is
   // provided needs nothing. `acquire` runs on the erased types. Two steps, because a specific Agent
   // is not an `AnyOptions`: its policy accepts only its own Tools' names, which `acquire` honours.
-  // oxlint-disable-next-line anti-slop/no-chained-type-assertions -- the erasure from the checked Configuration to the types `acquire` runs on
+  // oxlint-disable-next-line quality/no-chained-type-assertions -- the erasure from the checked Configuration to the types `acquire` runs on
   const erased = fields as unknown as ErasedOptions;
   const mapping = erased.agent.text ?? identityText;
   // The mapping is Agent code, so a Host running it with the shared services never hands it the

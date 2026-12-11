@@ -20,8 +20,8 @@ import { promisify } from "node:util";
 import * as BunPath from "@effect/platform-bun/BunPath";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { afterAll, describe, expect, it } from "@effect/vitest";
+import type { Cause } from "effect";
 import {
-  Cause,
   Effect,
   Exit,
   FileSystem,
@@ -39,27 +39,23 @@ import { AbsolutePath, configuredPath } from "@mitome/core/internal";
 import { openai } from "@mitome/providers/openai";
 import { codex } from "@mitome/providers/openai-codex";
 import { jsonlTranscripts } from "@mitome/transcripts/jsonl";
-import {
-  gitignoreSource,
-  knownModelIds,
-  type ProviderId,
-  providerChoices,
-} from "create-mitome/template";
+import { gitignoreSource, knownModelIds, providerChoices } from "create-mitome/template";
+import type { ProviderId } from "create-mitome/template";
 import cliPackage from "../package.json" with { type: "json" };
 
-import { Installer, type InstallerService } from "../src/init.ts";
+import { Installer } from "../src/init.ts";
+import type { InstallerService } from "../src/init.ts";
 import { runInit } from "../src/init-program.ts";
 import { installLike } from "./support/installed.ts";
 import {
   configurationDependencies,
   configurationPlan,
-  type FileMap,
   installCommand,
-  type Shell,
   shellQuote,
   signIn,
   writeConfiguration,
 } from "../src/template.ts";
+import type { FileMap, Shell } from "../src/template.ts";
 
 const packageDirectory = join(import.meta.dirname, "..");
 const catalogEffect = /^ {2}effect: ["']?([^"'\s]+)["']?$/m.exec(
@@ -116,7 +112,9 @@ const racing = (plan: FileMap, intrude: () => void): FileMap =>
   new (class extends Map<string, string> {
     override *[Symbol.iterator](): Generator<[string, string], undefined> {
       for (const entry of plan) {
-        if (entry[0] === "index.ts") intrude();
+        if (entry[0] === "index.ts") {
+          intrude();
+        }
         yield entry;
       }
     }
@@ -172,8 +170,11 @@ const init = (
         () => Effect.exit(runInit(args)),
         () =>
           Effect.sync(() => {
-            if (previous === undefined) delete process.env.MITOME_HOME;
-            else process.env.MITOME_HOME = previous;
+            if (previous === undefined) {
+              delete process.env.MITOME_HOME;
+            } else {
+              process.env.MITOME_HOME = previous;
+            }
           }),
       );
       return {
@@ -224,7 +225,9 @@ describe("mitome init", () => {
           expect(Exit.isSuccess(result.exit)).toBe(true);
           const plan = configurationPlan({ provider: choice, model });
           expect(yield* files(home)).toEqual([...plan.keys()].sort());
-          for (const [file, expected] of plan) expect(yield* contents(home, file)).toBe(expected);
+          for (const [file, expected] of plan) {
+            expect(yield* contents(home, file)).toBe(expected);
+          }
           expect(result.logs).toBe(
             [
               `Wrote the default Configuration to ${home}. Its dependencies are not installed (--no-install); install them by running this in ${home}:`,
@@ -251,7 +254,9 @@ describe("mitome init", () => {
       expect(Exit.isSuccess(result.exit)).toBe(true);
       const { mode } = yield* Effect.promise(() => stat(home));
       // Windows has no POSIX mode bits.
-      if (process.platform !== "win32") expect(mode & 0o777).toBe(0o700);
+      if (process.platform !== "win32") {
+        expect(mode & 0o777).toBe(0o700);
+      }
     }),
   );
 
@@ -267,7 +272,9 @@ describe("mitome init", () => {
       });
       expect(Exit.isSuccess(result.exit)).toBe(true);
       const { mode } = yield* Effect.promise(() => stat(home));
-      if (process.platform !== "win32") expect(mode & 0o777).toBe(0o750);
+      if (process.platform !== "win32") {
+        expect(mode & 0o777).toBe(0o750);
+      }
     }),
   );
 
@@ -596,7 +603,7 @@ describe("writeConfiguration", () => {
     const home = freshHome();
     await mkdir(home, { recursive: true });
     const intruded = racing(plan, () => writeFileSync(join(home, "index.ts"), "hand-written\n"));
-    await expect(runWriteConfiguration(home, intruded)).rejects.toThrow();
+    await expect(runWriteConfiguration(home, intruded)).rejects.toHaveProperty("code", "EEXIST");
     expect(await readdir(home)).toEqual(["index.ts"]);
     expect(await readFile(join(home, "index.ts"), "utf8")).toBe("hand-written\n");
   });
@@ -606,7 +613,7 @@ describe("writeConfiguration", () => {
     const link = join(home, "index.ts");
     const target = join(home, "..", "elsewhere.ts");
     const intruded = racing(plan, () => symlinkSync(target, link));
-    await expect(runWriteConfiguration(home, intruded)).rejects.toThrow();
+    await expect(runWriteConfiguration(home, intruded)).rejects.toHaveProperty("code", "EEXIST");
     // The directory it created now holds another process's entry, so it stays with only that.
     expect(await readdir(home)).toEqual(["index.ts"]);
     expect((await lstat(link)).isSymbolicLink()).toBe(true);
@@ -619,7 +626,9 @@ describe("writeConfiguration", () => {
     const home = join(parent, "mitome");
     const interruption = new AbortController();
     const interrupted = racing(plan, () => interruption.abort());
-    await expect(runWriteConfiguration(home, interrupted, interruption.signal)).rejects.toThrow();
+    await expect(runWriteConfiguration(home, interrupted, interruption.signal)).rejects.toThrow(
+      "All fibers interrupted without error",
+    );
     expect(existsSync(parent)).toBe(false);
   });
 
@@ -673,7 +682,7 @@ describe("writeConfiguration", () => {
     ).pipe(Layer.provideMerge(BunServices.layer));
     await expect(
       Effect.runPromise(
-        writeConfiguration(configuredPath("Z:\\mitome", "win32"), plan).pipe(
+        writeConfiguration(configuredPath(String.raw`Z:\mitome`, "win32"), plan).pipe(
           Effect.provide(Layer.merge(missingDrive, BunPath.layerWin32)),
           // Without an end to the walk up, this never returns.
           Effect.timeout("2 seconds"),
@@ -765,8 +774,8 @@ describe("Configuration plans", () => {
     expect(installCommand("'/opt/my tools/mitome'", "posix")).toBe(
       "BUN_BE_BUN=1 '/opt/my tools/mitome' install",
     );
-    expect(installCommand("'C:\\mitome.exe'", "powershell")).toBe(
-      "$env:BUN_BE_BUN = \"1\"; & 'C:\\mitome.exe' install; Remove-Item Env:BUN_BE_BUN",
+    expect(installCommand(String.raw`'C:\mitome.exe'`, "powershell")).toBe(
+      String.raw`$env:BUN_BE_BUN = "1"; & 'C:\mitome.exe' install; Remove-Item Env:BUN_BE_BUN`,
     );
     expect(signIn(providerOf("openai"), "posix")).toBe('export OPENAI_API_KEY="your key"');
     expect(signIn(providerOf("anthropic"), "powershell")).toBe(
@@ -849,7 +858,9 @@ describe.skipIf(process.platform === "win32")("the written .gitignore", () => {
     } finally {
       process.env.MITOME_HOME = saved.MITOME_HOME;
       process.env.PATH = saved.PATH;
-      if (saved.MITOME_HOME === undefined) delete process.env.MITOME_HOME;
+      if (saved.MITOME_HOME === undefined) {
+        delete process.env.MITOME_HOME;
+      }
     }
   });
 });

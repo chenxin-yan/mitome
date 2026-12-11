@@ -1,7 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
 import { Prompt, ResponseIdTracker } from "effect/ai";
-import { type TranscriptId, Turn } from "@mitome/core";
+import { Turn } from "@mitome/core";
+import type { TranscriptId } from "@mitome/core";
 import { Session } from "@mitome/core/kernel";
 
 /** A Turn that stages one user Message, needing no Model. */
@@ -90,7 +91,9 @@ export const transcriptContract = <E>(
     );
 
     const { reopen } = storage;
-    if (reopen === undefined) return;
+    if (reopen === undefined) {
+      return;
+    }
 
     it.live("opens it again at the Branch, position and tree a Session left", () =>
       Effect.gen(function* () {

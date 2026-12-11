@@ -1,7 +1,9 @@
-import { Effect, Layer, Option, Stream } from "effect";
-import { type TranscriptId, Turn } from "@mitome/core";
+import { Effect, Layer, Option, Predicate, Stream } from "effect";
+import { Turn } from "@mitome/core";
+import type { TranscriptId } from "@mitome/core";
 import type { AbsolutePath } from "@mitome/core/internal";
-import { AiError, LanguageModel, Response } from "effect/ai";
+import type { AiError, Response } from "effect/ai";
+import { LanguageModel } from "effect/ai";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { oauth } from "./constants.js";
 import { CredentialStore, fsCredentialStoreLayer } from "./credential-store.js";
@@ -9,7 +11,7 @@ import { credentialError } from "./request.js";
 import { rejectingModelRedirects } from "../shared/model-http-client.js";
 import { platformLayer } from "../shared/platform.js";
 import { streamText } from "./transport.js";
-import { type CodexOptions } from "./types.js";
+import type { CodexOptions } from "./types.js";
 
 /**
  * Folds the complete Codex stream into non-streaming response parts, keeping reasoning, Tool
@@ -34,7 +36,9 @@ const completeParts = (
         const text = texts.get(part.id) ?? "";
         const openai = part.metadata?.openai;
         output.push(
-          openai == null ? { type: "text", text } : { type: "text", text, metadata: { openai } },
+          Predicate.isNullish(openai)
+            ? { type: "text", text }
+            : { type: "text", text, metadata: { openai } },
         );
         texts.delete(part.id);
         break;
@@ -73,7 +77,9 @@ const completeParts = (
     }
   }
   // Text whose item never closed before the terminal event is still part of the response.
-  for (const text of texts.values()) output.push({ type: "text", text });
+  for (const text of texts.values()) {
+    output.push({ type: "text", text });
+  }
   return output;
 };
 

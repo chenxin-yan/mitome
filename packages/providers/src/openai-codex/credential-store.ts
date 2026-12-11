@@ -1,20 +1,16 @@
 import { Clock, Context, Effect, FileSystem, Layer, Option, Path, Schema } from "effect";
 import type { AbsolutePath } from "@mitome/core/internal";
 import { FetchHttpClient, HttpClient } from "effect/http";
-import {
-  type CredentialStoreError,
-  modifyCredential,
-  readCredential,
-} from "../shared/credential-store.js";
+import { modifyCredential, readCredential } from "../shared/credential-store.js";
+import type { CredentialStoreError } from "../shared/credential-store.js";
 import {
   exchangeToken,
   isExpired,
   isTemporaryTokenFailure,
   isTokenRedirect,
-  type OAuthToken,
   OAuthTokenError,
-  type OAuthTokenFailure,
 } from "../shared/oauth.js";
+import type { OAuthToken, OAuthTokenFailure } from "../shared/oauth.js";
 import { oauth } from "./constants.js";
 import type { OAuthCredential } from "./types.js";
 
@@ -46,7 +42,7 @@ const expiry = (access: string): number => {
   const payload = Buffer.from(access.split(".")[1] ?? "", "base64url").toString("utf8");
   return Option.match(Schema.decodeUnknownOption(Claims)(payload), {
     onNone: () => Number.POSITIVE_INFINITY,
-    onSome: ({ exp }) => (exp === undefined ? Number.POSITIVE_INFINITY : exp * 1_000),
+    onSome: ({ exp }) => (exp === undefined ? Number.POSITIVE_INFINITY : exp * 1000),
   });
 };
 
@@ -139,12 +135,16 @@ const credential = Effect.fnUntraced(function* (
   HttpClient.HttpClient | FileSystem.FileSystem | Path.Path
 > {
   const stored = yield* loadCredential(file);
-  if (yield* usable(stored, rejected)) return stored;
+  if (yield* usable(stored, rejected)) {
+    return stored;
+  }
   return yield* modifyCredential(file, (locked) =>
     Effect.gen(function* () {
       // Interruptible until the exchange is sent: the endpoint may rotate the token from then on.
       const current = yield* Effect.interruptible(credentialFrom(locked));
-      if (yield* Effect.interruptible(usable(current, rejected))) return [locked, current];
+      if (yield* Effect.interruptible(usable(current, rejected))) {
+        return [locked, current];
+      }
       const answer = yield* exchangeToken(tokenUrl, {
         grant_type: "refresh_token",
         refresh_token: current.refresh,

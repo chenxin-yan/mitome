@@ -14,7 +14,9 @@ export const providers = (configuration: ProvidersConfiguration) => {
 
   /** Lists declared Providers and their catalog hints; nothing is acquired or authenticated. */
   const listProviders = Effect.gen(function* () {
-    if (declared.length === 0) return yield* Console.log("No Providers declared.");
+    if (declared.length === 0) {
+      return yield* Console.log("No Providers declared.");
+    }
     const lines = declared.flatMap(({ id, modelIds, models }) => [
       id,
       ...[...new Set([...modelIds, ...Object.keys(models)])].map((modelId) => {
@@ -22,7 +24,9 @@ export const providers = (configuration: ProvidersConfiguration) => {
         return `  ${id}/${modelId}${window === undefined ? "" : ` (context window ${window})`}`;
       }),
     ]);
-    if (configuration.model !== undefined) lines.push(`default: ${configuration.model}`);
+    if (configuration.model !== undefined) {
+      lines.push(`default: ${configuration.model}`);
+    }
     lines.push("Catalogs are hints; any Provider-native Model id can be selected.");
     yield* Console.log(lines.join("\n"));
   });

@@ -1,5 +1,7 @@
-import { type Agent, type Mitome, Provider, TranscriptId } from "@mitome/core";
-import { Console, Effect, Option, Predicate, type Scope, Stdio, Stream } from "effect";
+import { TranscriptId } from "@mitome/core";
+import type { Agent, Mitome, Provider } from "@mitome/core";
+import { Console, Effect, Option, Predicate, Schema, Stdio, Stream } from "effect";
+import type { Scope } from "effect";
 import { Argument, CliError, Command, Flag } from "effect/cli";
 import { signInCommand } from "./auth.js";
 import type { CommandLineHost } from "./cli.js";
@@ -54,7 +56,9 @@ const graceDeadline = (grace: number) =>
 
 /** One positional argument wins; otherwise all of non-terminal stdin is one input. */
 const readInput = Effect.fnUntraced(function* (input: Option.Option<string>) {
-  if (Option.isSome(input)) return input.value;
+  if (Option.isSome(input)) {
+    return input.value;
+  }
   const stdio = yield* Stdio.Stdio;
   if (yield* stdio.stdinIsTerminal) {
     return yield* userError("Provide input as an argument or on standard input.");
@@ -78,7 +82,7 @@ const writeResult = Effect.fnUntraced(function* (text: string) {
 
 const failingWith = (prefix: string) =>
   Effect.mapError((cause: unknown) =>
-    cause instanceof CliError.UserError ? cause : userError(`${prefix}${describe(cause)}`, cause),
+    Schema.is(CliError.UserError)(cause) ? cause : userError(`${prefix}${describe(cause)}`, cause),
   );
 
 /**

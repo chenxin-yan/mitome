@@ -1,12 +1,12 @@
 import type { Config, Types } from "effect";
 import type { Provider } from "@mitome/core";
-import {
-  type KnownModelId,
-  type MissingCredentialError,
-  type UnusableProfileError,
-  anthropic,
+import type {
   knownModelIds,
+  KnownModelId,
+  MissingCredentialError,
+  UnusableProfileError,
 } from "../../src/anthropic/index.js";
+import { anthropic } from "../../src/anthropic/index.js";
 
 type Assert<T extends true> = T;
 

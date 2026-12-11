@@ -5,12 +5,12 @@ import {
   FileSystem,
   Layer,
   Option,
-  Path,
   Predicate,
-  type Redacted,
   Schema,
 } from "effect";
-import { Interaction, type Provider, SignInError } from "@mitome/core";
+import type { Path, Redacted } from "effect";
+import { Interaction, SignInError } from "@mitome/core";
+import type { Provider } from "@mitome/core";
 import { joinPath, stateDirectory, stateDirectoryMessage } from "@mitome/core/internal";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { ensureDirectory, writePrivateFile } from "./credential-store.js";
@@ -122,7 +122,7 @@ const namedStatus = (name: string): Effect.Effect<Provider.CredentialStatus> =>
     return { ready: false };
   }).pipe(
     Effect.catch((error) =>
-      Effect.succeed({ ready: false, problem: error.message.replace(/\s+/g, " ") }),
+      Effect.succeed({ ready: false, problem: error.message.replaceAll(/\s+/g, " ") }),
     ),
     Effect.provide(platformLayer),
   );

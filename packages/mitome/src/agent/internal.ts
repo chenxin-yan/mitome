@@ -68,11 +68,15 @@ export const isSetup = (
  * called; `unknown` where it is only an Effect's error or requirements.
  */
 export type AnyOptions = Agent.AgentOptions<
+  // oxlint-disable-next-line typescript/no-explicit-any -- the program's input, an argument of the program
   any,
+  // oxlint-disable-next-line typescript/no-explicit-any -- the program's result, an argument of the text renderer
   any,
   unknown,
   unknown,
+  // oxlint-disable-next-line typescript/no-explicit-any -- the Extensions, which shape the steps the program is given
   ReadonlyArray<any>,
+  // oxlint-disable-next-line typescript/no-explicit-any -- the policy's requirements, which shape the steps the program is given
   any,
   unknown,
   unknown,
@@ -104,7 +108,11 @@ export const checkClashes = (
   const commands = new Map<string, string>();
   for (const { name, parts } of extensions) {
     // By Tool name, which is what the Model calls, whatever key the Toolkit holds it under.
-    for (const tool of new Set(Object.values(parts.tools?.tools ?? {}).map((t) => t.name))) {
+    const names = Object.values(parts.tools?.tools ?? {}).map(
+      // oxlint-disable-next-line typescript/no-unsafe-return -- Effect types `Tool.Any`'s name as `any`; it is the Tool's name
+      (tool): string => tool.name,
+    );
+    for (const tool of new Set(names)) {
       const owner = tools.get(tool);
       if (owner !== undefined) {
         throw new TypeError(

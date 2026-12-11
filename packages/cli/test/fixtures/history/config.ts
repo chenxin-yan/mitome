@@ -6,15 +6,14 @@ import { Effect, Layer, Stream } from "effect";
 import { LanguageModel } from "effect/ai";
 import {
   Agent,
-  type EntryId,
   Mitome,
   Provider,
-  type Session,
   SessionSaveError,
   TranscriptError,
   TranscriptId,
   Transcripts,
 } from "@mitome/core";
+import type { EntryId, Session } from "@mitome/core";
 
 /** One store's conversations by id, and the one most recently written under each scope. */
 interface Store {
@@ -30,7 +29,9 @@ const transcript = (store: Store, id: TranscriptId, scope: string): Session.Tran
     const found: Array<Session.Entry> = [];
     for (let at = position; at !== undefined; at = entries.get(at)?.parent) {
       const entry = entries.get(at);
-      if (entry !== undefined) found.unshift(entry);
+      if (entry !== undefined) {
+        found.unshift(entry);
+      }
     }
     return found;
   };
@@ -40,7 +41,9 @@ const transcript = (store: Store, id: TranscriptId, scope: string): Session.Tran
     open: Effect.sync(() => ({ position: stored, branch: branch(stored) })),
     append: (entry, expected) =>
       Effect.suspend(() => {
-        if (expected !== stored) return conflict;
+        if (expected !== stored) {
+          return conflict;
+        }
         entries.set(entry.id, entry);
         stored = entry.id;
         store.latest.set(scope, id);
@@ -49,7 +52,9 @@ const transcript = (store: Store, id: TranscriptId, scope: string): Session.Tran
     select: (position, expected) =>
       Effect.suspend(
         (): Effect.Effect<Array<Session.Entry>, SessionSaveError | TranscriptError> => {
-          if (expected !== stored) return conflict;
+          if (expected !== stored) {
+            return conflict;
+          }
           if (position !== undefined && !entries.has(position)) {
             return Effect.fail(new TranscriptError({ detail: `no Entry "${position}"` }));
           }
@@ -88,7 +93,7 @@ export const remembering = Provider.make("scripted", {
 
 const transcripts = Layer.sync(Transcripts, () => {
   const name = process.env.MITOME_FIXTURE_HISTORY ?? "";
-  const store = stores.get(name) ?? { conversations: new Map(), latest: new Map() };
+  const store: Store = stores.get(name) ?? { conversations: new Map(), latest: new Map() };
   stores.set(name, store);
   return {
     // Recorded as the latest as soon as it is created, as a store may, which a CLI that opens

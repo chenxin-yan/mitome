@@ -1,4 +1,5 @@
-import { Formatter, Predicate, type PlatformError } from "effect";
+import { Formatter, Predicate } from "effect";
+import type { PlatformError } from "effect";
 import { CliError } from "effect/cli";
 
 /** Why something failed, for a one-line diagnostic. */
@@ -20,5 +21,5 @@ export const userError = (userMessage: string, cause?: unknown) =>
 /** The runtime's own error under a `PlatformError`: diagnostics quote its message and code. */
 export const runtimeError = (
   error: PlatformError.PlatformError | PlatformError.BadArgument,
-  // oxlint-disable-next-line anti-slop/no-unknown-returns -- the platform's underlying cause, which can be anything
+  // oxlint-disable-next-line quality/no-unknown-returns -- the platform's underlying cause, which can be anything
 ): unknown => error.cause ?? error;

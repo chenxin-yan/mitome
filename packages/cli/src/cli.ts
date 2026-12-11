@@ -2,9 +2,12 @@ import type { Provider } from "@mitome/core";
 import { Console, Effect, Predicate } from "effect";
 import { CliOutput, Command } from "effect/cli";
 import cliPackage from "../package.json" with { type: "json" };
-import { type AuthConfiguration, auth } from "./auth.js";
-import { type ProgramServices, asProgram } from "./program.js";
-import { type ProvidersConfiguration, providers } from "./providers.js";
+import { auth } from "./auth.js";
+import type { AuthConfiguration } from "./auth.js";
+import { asProgram } from "./program.js";
+import type { ProgramServices } from "./program.js";
+import { providers } from "./providers.js";
+import type { ProvidersConfiguration } from "./providers.js";
 
 /**
  * A Host mounted on the command line: a subcommand waiting for its name, which is the key it is

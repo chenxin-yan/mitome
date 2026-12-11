@@ -7,31 +7,21 @@
 import {
   EntryId,
   MessageJson,
-  type Session,
   SessionSaveError,
   TranscriptError,
   TranscriptId,
   Transcripts,
-  type TranscriptsService,
 } from "@mitome/core";
+import type { Session, TranscriptsService } from "@mitome/core";
 import {
-  type AbsolutePath,
   configuredPath,
   joinPath,
   stateDirectory,
   stateDirectoryMessage,
 } from "@mitome/core/internal";
-import {
-  Clock,
-  Effect,
-  FileSystem,
-  Layer,
-  Option,
-  Path,
-  type PlatformError,
-  Schema,
-  Struct,
-} from "effect";
+import type { AbsolutePath } from "@mitome/core/internal";
+import { Clock, Effect, FileSystem, Layer, Option, Path, Schema, Struct } from "effect";
+import type { PlatformError } from "effect";
 import { platformLayer } from "./platform.js";
 
 const Header = Schema.Struct({
@@ -58,7 +48,7 @@ const Line = Schema.fromJsonString(Record);
 const conversationId = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/;
 const newline = 0x0a;
 /** How long an append waits for another writer's lock before it gives up, writing nothing. */
-const lockTimeout = 5_000;
+const lockTimeout = 5000;
 
 /** Nothing was stored, and why. */
 const notWritten = (cause: unknown) => new SessionSaveError({ outcome: "not-written", cause });
@@ -78,13 +68,28 @@ const branch = (stored: Stored) => {
   const found: Array<Session.Entry> = [];
   for (let id = stored.position; id !== undefined; id = stored.entries.get(id)?.parent) {
     const entry = stored.entries.get(id);
-    if (entry !== undefined) found.push(entry);
+    if (entry !== undefined) {
+      found.push(entry);
+    }
   }
   return found.reverse();
 };
 
 const encodeLine = Schema.encodeEffect(Line);
 const decodeLine = Schema.decodeEffect(Line);
+
+const unreadable = (where: string, cause: PlatformError.PlatformError) =>
+  new TranscriptError({ detail: `${where} cannot be read: ${cause.message}` });
+
+const malformed = (location: string, line: number) =>
+  new TranscriptError({ detail: `${location}: line ${line} is malformed` });
+
+/** Decodes a header line; a version other than 1 fails, as does a header naming another id. */
+const header = (location: string, id: TranscriptId, line: string) =>
+  Schema.decodeEffect(HeaderLine)(line).pipe(
+    Effect.filterOrFail((decoded) => decoded.id === id),
+    Effect.mapError(() => malformed(location, 1)),
+  );
 
 /**
  * The conversations under `directory`, one `<id>.jsonl` file each, reached through the platform
@@ -93,9 +98,6 @@ const decodeLine = Schema.decodeEffect(Line);
 const store = (directory: AbsolutePath, fs: FileSystem.FileSystem, path: Path.Path) => {
   const suffix = ".jsonl";
   const file = (id: TranscriptId) => joinPath(directory, id + suffix);
-
-  const unreadable = (where: string, cause: PlatformError.PlatformError) =>
-    new TranscriptError({ detail: `${where} cannot be read: ${cause.message}` });
 
   /**
    * The complete lines of a conversation's file; `undefined` when there is none. A line is
@@ -109,7 +111,9 @@ const store = (directory: AbsolutePath, fs: FileSystem.FileSystem, path: Path.Pa
       Effect.catchReason("PlatformError", "NotFound", () => Effect.succeedNone),
       Effect.mapError((cause) => unreadable(location, cause)),
     );
-    if (Option.isNone(bytes)) return undefined;
+    if (Option.isNone(bytes)) {
+      return undefined;
+    }
     const length = bytes.value.lastIndexOf(newline) + 1;
     const text = yield* Effect.try({
       try: () => new TextDecoder("utf-8", { fatal: true }).decode(bytes.value.subarray(0, length)),
@@ -119,16 +123,6 @@ const store = (directory: AbsolutePath, fs: FileSystem.FileSystem, path: Path.Pa
     return { location, lines: text.split("\n").slice(0, -1), length, torn };
   });
 
-  const malformed = (location: string, line: number) =>
-    new TranscriptError({ detail: `${location}: line ${line} is malformed` });
-
-  /** Decodes a header line; a version other than 1 fails, as does a header naming another id. */
-  const header = (location: string, id: TranscriptId, line: string) =>
-    Schema.decodeEffect(HeaderLine)(line).pipe(
-      Effect.filterOrFail((decoded) => decoded.id === id),
-      Effect.mapError(() => malformed(location, 1)),
-    );
-
   /**
    * Reads a conversation's file; `undefined` when there is none. A complete line that does not
    * decode, an Entry whose id repeats or whose parent does not come before it, and a position
@@ -136,7 +130,9 @@ const store = (directory: AbsolutePath, fs: FileSystem.FileSystem, path: Path.Pa
    */
   const read = Effect.fnUntraced(function* (id: TranscriptId) {
     const found = yield* lines(id);
-    if (found === undefined) return undefined;
+    if (found === undefined) {
+      return undefined;
+    }
     const { location, length, torn } = found;
     const [first, ...rest] = found.lines;
     const entries = new Map<EntryId, Session.Entry>();
@@ -181,7 +177,9 @@ const store = (directory: AbsolutePath, fs: FileSystem.FileSystem, path: Path.Pa
           Effect.catchReason("PlatformError", "NotFound", () => Effect.succeedNone),
           Effect.mapError((cause) => unreadable(location, cause)),
         );
-        if (Option.isNone(handle)) return undefined;
+        if (Option.isNone(handle)) {
+          return undefined;
+        }
         // Each chunk is searched and decoded once, so a long line costs its length. Not fatal:
         // opening the conversation decodes every line strictly.
         const decoder = new TextDecoder();
@@ -190,7 +188,9 @@ const store = (directory: AbsolutePath, fs: FileSystem.FileSystem, path: Path.Pa
           const chunk = yield* handle.value
             .readAlloc(4096)
             .pipe(Effect.mapError((cause) => unreadable(location, cause)));
-          if (Option.isNone(chunk)) return undefined;
+          if (Option.isNone(chunk)) {
+            return undefined;
+          }
           const end = chunk.value.indexOf(newline);
           if (end === -1) {
             line += decoder.decode(chunk.value, { stream: true });
@@ -242,7 +242,7 @@ const store = (directory: AbsolutePath, fs: FileSystem.FileSystem, path: Path.Pa
               ? Effect.fail(
                   notWritten(
                     new Error(
-                      `another writer held the lock ${lock} for ${lockTimeout / 1_000} seconds; if no other process is using this conversation, delete that file`,
+                      `another writer held the lock ${lock} for ${lockTimeout / 1000} seconds; if no other process is using this conversation, delete that file`,
                     ),
                   ),
                 )
@@ -291,13 +291,17 @@ const store = (directory: AbsolutePath, fs: FileSystem.FileSystem, path: Path.Pa
               Effect.gen(function* () {
                 // An incomplete last line is overwritten, so the next line starts clean. Through
                 // the path, not the append-only handle, which Windows does not let set a file's end.
-                if (stored?.torn === true) yield* fs.truncate(location, stored.length);
+                if (stored?.torn === true) {
+                  yield* fs.truncate(location, stored.length);
+                }
                 const handle = yield* fs.open(location, {
                   flag: stored === undefined ? "wx" : "a",
                   mode: 0o600,
                 });
                 // The umask may have narrowed the mode a new file was created with.
-                if (needsHeader) yield* fs.chmod(location, 0o600);
+                if (needsHeader) {
+                  yield* fs.chmod(location, 0o600);
+                }
                 yield* Effect.andThen(handle.writeAll(bytes), handle.sync).pipe(
                   Effect.mapError((cause) => new SessionSaveError({ outcome: "unknown", cause })),
                 );
@@ -321,7 +325,9 @@ const store = (directory: AbsolutePath, fs: FileSystem.FileSystem, path: Path.Pa
       ),
       append: (entry, expected) =>
         write(id, scope, (stored) => {
-          if (stored?.position !== expected) return Effect.fail(conflict);
+          if (stored?.position !== expected) {
+            return Effect.fail(conflict);
+          }
           // Refused before the file is touched: the store never acknowledges an Entry that `read`
           // would reject, with a repeated id or a parent it does not hold.
           if (stored?.entries.has(entry.id) === true) {
@@ -358,7 +364,9 @@ const store = (directory: AbsolutePath, fs: FileSystem.FileSystem, path: Path.Pa
             { line: string; result: Array<Session.Entry> },
             SessionSaveError | TranscriptError
           > => {
-            if (stored?.position !== expected) return Effect.fail(conflict);
+            if (stored?.position !== expected) {
+              return Effect.fail(conflict);
+            }
             if (position !== undefined && stored?.entries.has(position) !== true) {
               return Effect.fail(new TranscriptError({ detail: `no Entry "${position}"` }));
             }
@@ -385,7 +393,9 @@ const store = (directory: AbsolutePath, fs: FileSystem.FileSystem, path: Path.Pa
       conversationId.test(id)
         ? Effect.gen(function* () {
             const found = yield* firstLine(id);
-            if (found === undefined) return undefined;
+            if (found === undefined) {
+              return undefined;
+            }
             return transcript(id, (yield* header(found.location, id, found.line)).scope);
           })
         : Effect.succeed(undefined),
@@ -414,7 +424,9 @@ const store = (directory: AbsolutePath, fs: FileSystem.FileSystem, path: Path.Pa
           const found = yield* firstLine(id);
           const named =
             found === undefined ? Option.none() : Schema.decodeOption(Scoped)(found.line);
-          if (Option.isSome(named) && named.value.scope === scope) return transcript(id, scope);
+          if (Option.isSome(named) && named.value.scope === scope) {
+            return transcript(id, scope);
+          }
         }
         return undefined;
       }),

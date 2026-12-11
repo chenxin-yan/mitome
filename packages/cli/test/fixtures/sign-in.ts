@@ -5,7 +5,8 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { Effect, Runtime } from "effect";
-import { Interaction, type Provider, SignInError } from "@mitome/core";
+import { Interaction, SignInError } from "@mitome/core";
+import type { Provider } from "@mitome/core";
 import { record } from "./record.ts";
 
 const marker = () => process.env.MITOME_FIXTURE_SIGN_IN ?? "";
@@ -20,7 +21,9 @@ export const stubSignIn: Provider.SignInMethod = {
   signIn: Effect.gen(function* () {
     const { show, ask } = yield* Interaction;
     const mode = process.env.MITOME_FIXTURE_AUTH;
-    if (mode === "plain") return yield* new SignInError({ message: "fixture rejection" });
+    if (mode === "plain") {
+      return yield* new SignInError({ message: "fixture rejection" });
+    }
     if (mode === "zero") {
       return yield* new SignInError({ message: "fixture rejection", [Runtime.errorExitCode]: 0 });
     }

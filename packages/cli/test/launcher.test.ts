@@ -49,7 +49,9 @@ const start = (
   const result = Promise.all([
     text(child.stdout),
     text(child.stderr),
-    new Promise<number | null>((resolve) => child.on("close", resolve)),
+    new Promise<number | null>((resolve) => {
+      child.on("close", resolve);
+    }),
   ]).then(([stdout, stderr, code]) => {
     clearTimeout(killer);
     return { stdout, stderr, code };
@@ -61,7 +63,9 @@ const run = (args: ReadonlyArray<string>, stdin?: string) => start(args, stdin).
 
 const until = async (event: string) => {
   for (let attempt = 0; attempt < 500; attempt++) {
-    if ((await events().catch((): Array<string> => [])).includes(event)) return;
+    if ((await events().catch((): Array<string> => [])).includes(event)) {
+      return;
+    }
     await delay(10);
   }
   throw new Error(`Timed out waiting for ${event}`);
@@ -189,7 +193,7 @@ describe("mitome", () => {
     expect(held.code).toBe(1);
     expect(held.stdout).toBe("> echo: hi\n");
     expect(held.stderr).toContain("shutdown did not finish within its 300ms grace");
-    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(Date.now() - started).toBeLessThan(5000);
     expect(await events()).not.toContain("infra:release");
   });
 
@@ -204,7 +208,7 @@ describe("mitome", () => {
     expect(failed.code).toBe(1);
     expect(failed.stdout).toBe("");
     expect(failed.stderr).toContain("shutdown did not finish within its 300ms grace");
-    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(Date.now() - started).toBeLessThan(5000);
     expect(await events()).toEqual(["infra:acquire"]);
   });
 
@@ -291,8 +295,11 @@ describe("mitome", () => {
       await writeFile(log, "");
       const { child, result } = start(["run", "--config", fixture, "wait"], "", {}, group);
       await until("turn:wait");
-      if (group) process.kill(-child.pid!, signal);
-      else child.kill(signal);
+      if (group) {
+        process.kill(-child.pid!, signal);
+      } else {
+        child.kill(signal);
+      }
       // `close` waits for every holder of the inherited pipes, so the program has exited too.
       const { code, stdout } = await result;
       expect(code).toBe(130);
@@ -320,7 +327,7 @@ describe("mitome", () => {
     expect(code).toBe(1);
     expect(stderr).toContain("shutdown did not finish within its 300ms grace");
     expect(elapsed).toBeGreaterThanOrEqual(250);
-    expect(elapsed).toBeLessThan(5_000);
+    expect(elapsed).toBeLessThan(5000);
     expect(await events()).not.toContain("infra:release");
   });
 });
@@ -357,8 +364,11 @@ describe.skipIf(process.platform === "win32")("mitome auth with Anthropic's ant"
     let pid: number | undefined;
     for (let attempt = 0; attempt < 500 && pid === undefined; attempt++) {
       const text = await readFile(pidFile, "utf8").catch(() => "");
-      if (text.endsWith("\n")) pid = Number(text);
-      else await delay(10);
+      if (text.endsWith("\n")) {
+        pid = Number(text);
+      } else {
+        await delay(10);
+      }
     }
     expect(pid).toBeDefined();
     const alive = () => {
@@ -371,11 +381,17 @@ describe.skipIf(process.platform === "win32")("mitome auth with Anthropic's ant"
     };
     try {
       child.kill("SIGTERM");
-      await new Promise((resolve) => child.once("exit", resolve));
-      for (let attempt = 0; attempt < 200 && alive(); attempt++) await delay(10);
+      await new Promise((resolve) => {
+        child.once("exit", resolve);
+      });
+      for (let attempt = 0; attempt < 200 && alive(); attempt++) {
+        await delay(10);
+      }
       expect(alive()).toBe(false);
     } finally {
-      if (alive()) process.kill(pid!, "SIGKILL");
+      if (alive()) {
+        process.kill(pid!, "SIGKILL");
+      }
       await result;
     }
   });
@@ -440,7 +456,9 @@ describe("mitome init", () => {
     });
     const [stdout, code] = await Promise.all([
       text(child.stdout),
-      new Promise<number | null>((resolve) => child.on("close", resolve)),
+      new Promise<number | null>((resolve) => {
+        child.on("close", resolve);
+      }),
     ]);
     expect(code).toBe(0);
     expect(stdout).toContain("bun install v");

@@ -2,7 +2,8 @@ import { types } from "node:util";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "@effect/vitest";
 import { Cause, Effect, Exit, Predicate, Schema, SchemaGetter } from "effect";
-import { LanguageModel, Prompt, type Response, Tool, Toolkit } from "effect/ai";
+import type { LanguageModel, Response } from "effect/ai";
+import { Prompt, Tool, Toolkit } from "effect/ai";
 import { Approver, MessageJson, Turn } from "../../src/index.js";
 import { localTools, Session, step } from "../../src/kernel.js";
 import { call, scriptedModel } from "../support/step.js";
@@ -18,6 +19,7 @@ const decodeJson = Schema.decodeUnknownSync(Schema.Json);
 /** What any store reads back: the encoded form, through a format, decoded again. */
 const readBack = (message: Prompt.Message) =>
   Effect.flatMap(encodeMessage(message), (encoded) =>
+    // oxlint-disable-next-line unicorn/prefer-structured-clone -- the round trip through JSON is the store's format
     decodeMessage(JSON.parse(JSON.stringify(encoded))),
   );
 
@@ -81,7 +83,9 @@ const readOnRequest = () => ({
 type Nested<Leaf> = Leaf | { readonly deeper: Nested<Leaf> };
 const deeplyNested = <Leaf>(leaf: Leaf) => {
   let nested: Nested<Leaf> = leaf;
-  for (let level = 0; level < 100_000; level += 1) nested = { deeper: nested };
+  for (let level = 0; level < 100_000; level += 1) {
+    nested = { deeper: nested };
+  }
   return nested;
 };
 
@@ -223,7 +227,9 @@ describe("a staged Message", () => {
         // Each level refers to the one below twice: 25 records, but 2^25 paths through them.
         type Shared = string | { readonly left: Shared; readonly right: Shared };
         let node: Shared = "leaf";
-        for (let level = 0; level < 25; level += 1) node = { left: node, right: node };
+        for (let level = 0; level < 25; level += 1) {
+          node = { left: node, right: node };
+        }
         const session = yield* Session.make({});
         const exit = yield* Effect.exit(
           session.run(
@@ -236,7 +242,7 @@ describe("a staged Message", () => {
         const defect = Exit.isFailure(exit) ? String(Cause.squash(exit.cause)) : "";
         expect(defect).toContain(yield* refusal(resultMessage({ shared: node, bad: new Date(0) })));
       }),
-    1_000,
+    1000,
   );
 
   it.effect("keeps a field named __proto__ as an own field", () =>
@@ -531,7 +537,9 @@ describe("a Tool result", () => {
       });
       const { exit, history } = yield* run(program, [call("c1", "clock")]);
       const result = yield* exit;
-      if (!Predicate.isTagged(result, "Complete")) throw new Error("expected a complete Step");
+      if (!Predicate.isTagged(result, "Complete")) {
+        throw new Error("expected a complete Step");
+      }
       expect(result.results[0]?.result).toBe(when);
       const tool = history.find((message) => message.role === "tool");
       const part = tool?.role === "tool" ? tool.content[0] : undefined;

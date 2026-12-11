@@ -40,8 +40,11 @@ process.env.MITOME_HOME = join(directory, "home");
 
 const originalApiKey = process.env.FIXTURE_API_KEY;
 afterAll(async () => {
-  if (originalApiKey === undefined) delete process.env.FIXTURE_API_KEY;
-  else process.env.FIXTURE_API_KEY = originalApiKey;
+  if (originalApiKey === undefined) {
+    delete process.env.FIXTURE_API_KEY;
+  } else {
+    process.env.FIXTURE_API_KEY = originalApiKey;
+  }
   await rm(directory, { recursive: true, force: true });
 });
 beforeEach(() => writeFile(log, ""));
@@ -125,7 +128,9 @@ describe("mitome command", () => {
     Effect.gen(function* () {
       const help = yield* cli(["--help"]);
       expect(Exit.isSuccess(help.exit)).toBe(true);
-      for (const name of ["run", "providers", "auth"]) expect(help.logs).toContain(name);
+      for (const name of ["run", "providers", "auth"]) {
+        expect(help.logs).toContain(name);
+      }
       // The launcher's, not the terminal's.
       expect(help.logs).not.toContain("init");
       expect(help.logs).not.toContain("--config");
@@ -393,7 +398,7 @@ describe("mitome providers and auth", () => {
       expect(missing.logs.split("\n")).toEqual([
         // It has no method to sign in by, so no command does.
         "scripted   missing",
-        expect.stringMatching(/^stub       missing  bun \S+ auth login stub$/),
+        expect.stringMatching(/^stub {7}missing {2}bun \S+ auth login stub$/),
       ]);
       process.env.FIXTURE_API_KEY = "secret-value";
       const present = yield* cli(["auth", "status", "scripted"]);
@@ -568,7 +573,9 @@ describe("mitome providers and auth", () => {
           Effect.ensuring(Effect.sync(() => delete process.env.MITOME_FIXTURE_AUTH)),
         ),
       );
-      while ((yield* events).length === 0) yield* Effect.sleep("10 millis");
+      while ((yield* events).length === 0) {
+        yield* Effect.sleep("10 millis");
+      }
       yield* Fiber.interrupt(login);
       expect(yield* events).toEqual(["auth:login", "auth:interrupted"]);
     }),
@@ -604,8 +611,11 @@ describe("mitome providers and auth", () => {
         const restore = Effect.sync(() =>
           variables.forEach((name, index) => {
             const value = saved[index];
-            if (value === undefined) delete process.env[name];
-            else process.env[name] = value;
+            if (value === undefined) {
+              delete process.env[name];
+            } else {
+              process.env[name] = value;
+            }
           }),
         );
         const mitome = commandLine(anthropicConfig, { run: run(anthropicConfig) });
@@ -635,7 +645,7 @@ describe("mitome providers and auth", () => {
             return [missing, unready, present, login, logout, other, failed, absent] as const;
           },
         ).pipe(Effect.ensuring(restore));
-        expect(missing.logs).toMatch(/^anthropic   missing  bun \S+ auth login anthropic$/);
+        expect(missing.logs).toMatch(/^anthropic {3}missing {2}bun \S+ auth login anthropic$/);
         // Starting without a credential says what is missing, then the command that signs in.
         expect(unready.errors).toMatch(
           /Anthropic profile "mitome" is not signed in\. Run: bun \S+ auth login anthropic/,
@@ -643,7 +653,9 @@ describe("mitome providers and auth", () => {
         expect(present.logs).toBe("anthropic   ready    apiKey  ANTHROPIC_API_KEY (environment)");
         expect(Exit.isSuccess(login.exit)).toBe(true);
         expect(Exit.isSuccess(logout.exit)).toBe(true);
-        for (const result of other) expect(Exit.isSuccess(result.exit)).toBe(true);
+        for (const result of other) {
+          expect(Exit.isSuccess(result.exit)).toBe(true);
+        }
         expect(Exit.isFailure(failed.exit)).toBe(true);
         expect(failed.errors).toContain("ant auth login --profile=mitome exited with status 3.");
         expect(Exit.isFailure(absent.exit)).toBe(true);
@@ -691,8 +703,11 @@ describe("mitome providers and auth", () => {
         const restore = Effect.sync(() =>
           variables.forEach((name, index) => {
             const value = saved[index];
-            if (value === undefined) delete process.env[name];
-            else process.env[name] = value;
+            if (value === undefined) {
+              delete process.env[name];
+            } else {
+              process.env[name] = value;
+            }
           }),
         );
         const signingIn = commandLine(providersConfig, { run: run(providersConfig) });
