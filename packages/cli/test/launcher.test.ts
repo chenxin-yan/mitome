@@ -1,6 +1,7 @@
 // The `mitome` launcher running the offline fixture Configuration's program with Bun, as an operator
 // runs it: real processes, real stdio and real signals. No network or credentials are used. The
 // program imports the built packages.
+// @module-tag dist
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
