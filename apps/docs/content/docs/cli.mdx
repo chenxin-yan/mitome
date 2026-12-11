@@ -62,7 +62,7 @@ The command line provides its own platform services, writes only a Host's result
 
 `mitome run` starts a new conversation for the working directory. `--continue` continues the conversation most recently written in the working directory, and `--continue=<id>` the conversation with that id, from where it stopped; the id needs the `=`, so `mitome run --continue hello` continues that conversation with the input `hello`. `mitome run --continue` says on standard error which conversation it continued. A Turn that failed or was interrupted keeps the Entries it committed; `mitome run` reports only the failure.
 
-Only a Configuration whose `provide` supplies a store for conversations, the `Transcripts` service, has conversations to continue; Mitome ships no store yet. Otherwise `--continue` exits 1, saying that the Configuration keeps no history; with no conversation to continue in the directory, or none with that id, it exits 1 and says so.
+Only a Configuration that [keeps history](/docs/agents#keep-history) has conversations to continue. Otherwise `--continue` exits 1, saying that the Configuration keeps no history and which two lines turn it on; with no conversation to continue in the directory, or none with that id, it exits 1 and says so.
 
 ### Shutdown and grace
 
