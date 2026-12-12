@@ -1,15 +1,7 @@
 {
   "openai": [
     {
-      "id": "o4-mini",
-      "contextWindow": 200000
-    },
-    {
       "id": "o3-pro",
-      "contextWindow": 200000
-    },
-    {
-      "id": "o3-mini",
       "contextWindow": 200000
     },
     {
@@ -17,16 +9,56 @@
       "contextWindow": 200000
     },
     {
-      "id": "o1-pro",
-      "contextWindow": 200000
+      "id": "gpt-daybreak-red-latest",
+      "contextWindow": 400000
     },
     {
-      "id": "o1",
-      "contextWindow": 200000
+      "id": "gpt-daybreak-blue-latest",
+      "contextWindow": 1050000
     },
     {
-      "id": "gpt-realtime-2.1",
-      "contextWindow": 128000
+      "id": "gpt-6.2-sol-healthcare",
+      "contextWindow": 1050000
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "contextWindow": 1050000
+    },
+    {
+      "id": "gpt-6.2-astra-healthcare",
+      "contextWindow": 1050000
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "contextWindow": 1050000
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "contextWindow": 1050000
+    },
+    {
+      "id": "gpt-6.1-sol-healthcare",
+      "contextWindow": 1050000
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "contextWindow": 1050000
+    },
+    {
+      "id": "gpt-6-sol",
+      "contextWindow": 1050000
+    },
+    {
+      "id": "gpt-6-luna",
+      "contextWindow": 1050000
+    },
+    {
+      "id": "gpt-6-astra-healthcare",
+      "contextWindow": 1050000
+    },
+    {
+      "id": "gpt-6-astra",
+      "contextWindow": 1050000
     },
     {
       "id": "gpt-5.6-terra",
@@ -69,24 +101,12 @@
       "contextWindow": 1050000
     },
     {
-      "id": "gpt-5.3-codex-spark",
-      "contextWindow": 128000
-    },
-    {
       "id": "gpt-5.3-codex",
       "contextWindow": 400000
     },
     {
-      "id": "gpt-5.3-chat-latest",
-      "contextWindow": 128000
-    },
-    {
       "id": "gpt-5.2-pro",
       "contextWindow": 400000
-    },
-    {
-      "id": "gpt-5.2-chat-latest",
-      "contextWindow": 128000
     },
     {
       "id": "gpt-5.2",
@@ -125,16 +145,8 @@
       "contextWindow": 128000
     },
     {
-      "id": "gpt-4o-2024-05-13",
-      "contextWindow": 128000
-    },
-    {
       "id": "gpt-4o",
       "contextWindow": 128000
-    },
-    {
-      "id": "gpt-4.1-nano",
-      "contextWindow": 1047576
     },
     {
       "id": "gpt-4.1-mini",
@@ -143,14 +155,6 @@
     {
       "id": "gpt-4.1",
       "contextWindow": 1047576
-    },
-    {
-      "id": "gpt-4-turbo",
-      "contextWindow": 128000
-    },
-    {
-      "id": "gpt-4",
-      "contextWindow": 8192
     }
   ]
 }
