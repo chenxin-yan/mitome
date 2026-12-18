@@ -1,3 +1,4 @@
+import { expect } from "@effect/vitest";
 import { Effect, Layer, Stream } from "effect";
 import { type AiError, LanguageModel, Prompt, type Response } from "effect/ai";
 import { Turn } from "../../src/index.js";
@@ -62,3 +63,13 @@ export const scriptedModel = (script: Script, log: Array<string>) =>
       streamText: () => Stream.die(new Error("not streamed")),
     }),
   );
+
+/** A constructor's refusal: a message that starts with what is refused and names the field. */
+export const refusal = (prefix: string, field: string) =>
+  new RegExp(`^${prefix}: [^]*\\b${field}\\b`);
+
+/** Expects `make` to throw a `TypeError` that starts with `prefix` and names `field`. */
+export const refuses = (make: () => void, prefix: string, field: string) => {
+  expect(make).toThrow(TypeError);
+  expect(make).toThrow(refusal(prefix, field));
+};
