@@ -26,6 +26,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./init": {
+      "types": "./dist/init-program.d.ts",
+      "default": "./dist/init-program.js"
     }
   },
   "publishConfig": {
@@ -41,11 +45,13 @@
   },
   "dependencies": {
     "@effect/platform-bun": "catalog:",
-    "bun": "1.4.5"
+    "bun": "1.4.5",
+    "create-mitome": "workspace:*"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
     "@mitome/config": "workspace:*",
+    "@mitome/providers": "workspace:*",
     "@mitome/sdk": "workspace:*",
     "@types/bun": "catalog:",
     "effect": "catalog:",
