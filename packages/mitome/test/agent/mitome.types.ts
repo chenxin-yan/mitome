@@ -2,7 +2,8 @@
 // service's duplicate context/error diagnostics are skipped here.
 // oxlint-disable-next-line jsdoc/check-tag-names
 /** @effect-diagnostics missingEffectContext:skip-file missingEffectError:skip-file missingLayerContext:skip-file */
-import { Context, Data, Effect, Layer, Scope, Schema, type Types } from "effect";
+import { Context, Data, Effect, Layer, Scope, Schema } from "effect";
+import type { Types } from "effect";
 import { LanguageModel } from "effect/ai";
 import * as Core from "../../src/index.js";
 
@@ -48,7 +49,9 @@ const notes = Core.Extension.make(
   "notes",
   Effect.gen(function* () {
     const { now } = yield* Clock;
-    if (now < 0) return yield* new NotesError();
+    if (now < 0) {
+      return yield* new NotesError();
+    }
     return { instructions: `Notes from ${now}.` };
   }),
 );
@@ -60,7 +63,9 @@ const program = (input: { readonly topic: string }) =>
     const db = yield* Db;
     yield* LanguageModel.LanguageModel;
     yield* Effect.addFinalizer(() => Effect.void);
-    if (input.topic === "") return yield* new AppError();
+    if (input.topic === "") {
+      return yield* new AppError();
+    }
     return { id: turn.id, label: db.label, length: input.topic.length };
   });
 type Program = typeof program;
@@ -207,6 +212,7 @@ export const classedContracts = [
 ];
 // A program that takes `any` is given an input as unchecked through a Configuration as through
 // `Session.make`, and in a selection does not erase what the other Agent accepts.
+// oxlint-disable-next-line typescript/no-explicit-any -- a program that accepts anything
 const printing = Core.Agent.make({ program: (input: any) => Effect.succeed(String(input)) });
 const printingSession = Core.Session.make(printing);
 const printed = Effect.flatMap(Core.Mitome.make({ agent: printing }).acquire(), (instance) =>

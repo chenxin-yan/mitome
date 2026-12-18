@@ -2,8 +2,10 @@
 // service's duplicate context/error diagnostics are skipped here.
 // oxlint-disable-next-line jsdoc/check-tag-names
 /** @effect-diagnostics missingEffectContext:skip-file missingEffectError:skip-file */
-import { Context, Effect, Layer, type Scope, Schema, SchemaGetter, type Types } from "effect";
-import { type AiError, LanguageModel, Tool, Toolkit } from "effect/ai";
+import { Context, Effect, Layer, Schema, SchemaGetter } from "effect";
+import type { Scope, Types } from "effect";
+import type { LanguageModel, AiError } from "effect/ai";
+import { Tool, Toolkit } from "effect/ai";
 import * as Core from "../../src/index.js";
 import * as Kernel from "../../src/kernel.js";
 
@@ -54,13 +56,17 @@ type Tools = Toolkit.Tools<typeof Kit>;
 // A serviceful, fallible builder whose handlers need the Tool's declared dependency.
 const builder = Effect.gen(function* () {
   const input = yield* BuildInput;
-  if (!input.ready) return yield* new BuildError();
+  if (!input.ready) {
+    return yield* new BuildError();
+  }
   return Kit.of({
     write: ({ n }) =>
       Effect.gen(function* () {
         const db = yield* Db;
         yield* db.write(n);
-        if (n < 0) return yield* new Quota();
+        if (n < 0) {
+          return yield* new Quota();
+        }
         return n;
       }),
     soft: ({ k }) => Effect.succeed(k),

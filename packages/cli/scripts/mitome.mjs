@@ -24,7 +24,9 @@ const bunExecutable = () => {
   const bun = createRequire(createRequire(import.meta.url).resolve("bun/package.json"));
   // Before its install script runs, the package's own executable is a small stub that says so.
   const own = bun.resolve("./bin/bun.exe");
-  if (statSync(own).size > 1_000_000) return own;
+  if (statSync(own).size > 1_000_000) {
+    return own;
+  }
   const os = process.platform === "win32" ? "windows" : process.platform;
   const cpu = process.arch === "arm64" ? "aarch64" : process.arch;
   const executable = process.platform === "win32" ? "bun.exe" : "bun";
@@ -71,7 +73,9 @@ if (process.env.BUN_BE_BUN === "1") {
   if (at !== -1) {
     const inline = args[at].startsWith("--config=");
     selected = inline ? args[at].slice("--config=".length) : args.at(at + 1);
-    if (selected === undefined || selected === "") fail("--config needs a directory or a file.");
+    if (selected === undefined || selected === "") {
+      fail("--config needs a directory or a file.");
+    }
     rest = [...args.slice(0, at), ...args.slice(at + (inline ? 1 : 2))];
     started = ["--config", selected];
   }
@@ -120,15 +124,24 @@ const child = spawn(bunExecutable(), command, {
 const signals = ["SIGHUP", "SIGINT", "SIGTERM"];
 const forward = (signal) => {
   // On Windows the program gets a console Ctrl+C or close itself; kill() cannot forward it gently.
-  if (signal !== "SIGTERM" && process.platform === "win32") return;
+  if (signal !== "SIGTERM" && process.platform === "win32") {
+    return;
+  }
   child.kill(signal);
 };
-for (const signal of signals) process.on(signal, forward);
+for (const signal of signals) {
+  process.on(signal, forward);
+}
 child.on("error", (error) => {
   throw error;
 });
 child.on("exit", (code, signal) => {
-  for (const name of signals) process.off(name, forward);
-  if (signal === null) process.exitCode = code ?? 1;
-  else process.kill(process.pid, signal);
+  for (const name of signals) {
+    process.off(name, forward);
+  }
+  if (signal === null) {
+    process.exitCode = code ?? 1;
+  } else {
+    process.kill(process.pid, signal);
+  }
 });

@@ -26,7 +26,7 @@ export type ReleasePackage = {
   archive: string;
 };
 
-export function releasePackages(directory = root): ReleasePackage[] {
+export function releasePackages(directory = root): Array<ReleasePackage> {
   const directories = [
     "mitome",
     "providers",
@@ -37,13 +37,16 @@ export function releasePackages(directory = root): ReleasePackage[] {
   ];
   const manifests = directories.map((name): PackageManifest & { directory: string } => {
     const path = join(directory, "packages", name);
-    return { ...JSON.parse(readFileSync(join(path, "package.json"), "utf8")), directory: path };
+    const manifest: PackageManifest = JSON.parse(readFileSync(join(path, "package.json"), "utf8"));
+    return { ...manifest, directory: path };
   });
-  const config: { fixed: string[][] } = JSON.parse(
+  const config: { fixed: Array<Array<string>> } = JSON.parse(
     readFileSync(join(directory, ".changeset/config.json"), "utf8"),
   );
   assert.deepEqual(manifests.map((pkg) => pkg.name).sort(), config.fixed.flat().sort());
-  const version = manifests[0]!.version;
+  const [first] = manifests;
+  assert.ok(first, "There are no packages to release");
+  const version = first.version;
   // The release channel is stable/latest; prereleases need an explicit dist-tag policy.
   assert.match(version, /^\d+\.\d+\.\d+$/);
   const positions = new Map(manifests.map((pkg, index) => [pkg.name, index]));
@@ -69,7 +72,7 @@ export function releasePackages(directory = root): ReleasePackage[] {
 export async function unpublishedPackages(
   packages: ReadonlyArray<ReleasePackage>,
   request: (url: string, options: RequestInit) => Promise<Response> = fetch,
-): Promise<ReleasePackage[]> {
+): Promise<Array<ReleasePackage>> {
   const missing = [];
   // Finish registry checks before the first upload, so an outage cannot start a partial release.
   for (const pkg of packages) {
@@ -89,7 +92,7 @@ export async function unpublishedPackages(
   return missing;
 }
 
-function run(command: string, args: string[], cwd = root): void {
+function run(command: string, args: Array<string>, cwd = root): void {
   execFileSync(command, args, { cwd, stdio: "inherit" });
 }
 
@@ -121,9 +124,12 @@ if (import.meta.main) {
   const packages = releasePackages();
   const source = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
   switch (command) {
-    case "version":
-      console.log(packages[0]!.version);
+    case "version": {
+      const [first] = packages;
+      assert.ok(first, "There are no packages to release");
+      console.log(first.version);
       break;
+    }
     case "pack": {
       assert.ok(archiveDirectory, "Provide an artifact directory");
       const directory = resolve(archiveDirectory);

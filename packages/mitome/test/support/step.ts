@@ -1,6 +1,7 @@
 import { expect } from "@effect/vitest";
 import { Effect, Layer, Stream } from "effect";
-import { type AiError, LanguageModel, Prompt, type Response } from "effect/ai";
+import { LanguageModel, Prompt } from "effect/ai";
+import type { AiError, Response } from "effect/ai";
 import { Turn } from "../../src/index.js";
 
 /** Stages one user Message in the current Turn. */
@@ -56,8 +57,12 @@ export const scriptedModel = (script: Script, log: Array<string>) =>
         Effect.gen(function* () {
           log.push(`generate:${options.prompt.content.length}`);
           const next = script.shift();
-          if (next === undefined) return yield* Effect.die(new Error("script exhausted"));
-          if (Effect.isEffect(next)) return yield* next;
+          if (next === undefined) {
+            return yield* Effect.die(new Error("script exhausted"));
+          }
+          if (Effect.isEffect(next)) {
+            return yield* next;
+          }
           return [...next];
         }),
       streamText: () => Stream.die(new Error("not streamed")),

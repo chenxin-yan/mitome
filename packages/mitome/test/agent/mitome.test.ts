@@ -14,7 +14,8 @@ import {
   Scheduler,
   Scope,
 } from "effect";
-import { LanguageModel, Prompt, Tool, Toolkit } from "effect/ai";
+import type { Prompt } from "effect/ai";
+import { LanguageModel, Tool, Toolkit } from "effect/ai";
 import {
   Agent,
   Approver,
@@ -29,8 +30,10 @@ import {
   SessionReleasedError,
   TextMappingError,
 } from "../../src/index.js";
-import { localTools, loop, type LocalTools } from "../../src/kernel.js";
-import { call, finish, type Script, scriptedModel, text, user } from "../support/step.js";
+import { localTools, loop } from "../../src/kernel.js";
+import type { LocalTools } from "../../src/kernel.js";
+import { call, finish, scriptedModel, text, user } from "../support/step.js";
+import type { Script } from "../support/step.js";
 
 const Lookup = Tool.make("lookup", {
   parameters: Schema.Struct({ key: Schema.String }),
@@ -91,7 +94,9 @@ const scripted = (
           yield* Effect.addFinalizer(() =>
             Effect.sync(() => void log.push(`release:${id}/${modelId}`)),
           );
-          if (fail.has(modelId)) return yield* Effect.fail(`${modelId} unavailable`);
+          if (fail.has(modelId)) {
+            return yield* Effect.fail(`${modelId} unavailable`);
+          }
           return scriptedModel(script, log);
         }),
       ),
@@ -441,7 +446,9 @@ describe("Mitome.make Configuration", () => {
         const second = yield* Effect.forkChild(instance.shutdown);
         yield* Deferred.succeed(resume, undefined);
         while (second.pollUnsafe() === undefined || tasks.length > 0) {
-          for (const task of tasks.splice(0)) task();
+          for (const task of tasks.splice(0)) {
+            task();
+          }
           yield* Effect.yieldNow;
         }
         yield* Fiber.join(second);
@@ -485,11 +492,15 @@ describe("Mitome.make Configuration", () => {
         { startImmediately: true },
       );
       const admitting = Effect.map(Effect.exit(instance.provide(Effect.void)), Exit.isSuccess);
-      while (tasks.length > 0 && (yield* admitting)) tasks.shift()?.();
+      while (tasks.length > 0 && (yield* admitting)) {
+        tasks.shift()?.();
+      }
       expect(yield* admitting).toBe(false);
       yield* Effect.forkChild(Fiber.interrupt(first), { startImmediately: true });
       while (first.pollUnsafe() === undefined || tasks.length > 0) {
-        for (const task of tasks.splice(0)) task();
+        for (const task of tasks.splice(0)) {
+          task();
+        }
         yield* Effect.yieldNow;
       }
       // The shutdown that caller launched began without any later call.
