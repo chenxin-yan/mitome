@@ -6,6 +6,7 @@
     "@mitome/cli": "workspace:*",
     "@mitome/providers": "workspace:*",
     "@mitome/sdk": "workspace:*",
+    "@mitome/transcripts": "workspace:*",
     "create-mitome": "workspace:*",
     "effect": "catalog:",
     "vite-plus": "catalog:"

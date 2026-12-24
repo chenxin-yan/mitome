@@ -30,7 +30,7 @@ test("the cohort and dependency order are checked, including drift in one packag
       `${last.name} must publish before ${first.name}`,
     );
     writeFileSync(firstPath, firstManifest);
-    const manifestPath = join(directory, "packages/providers/package.json");
+    const manifestPath = join(directory, "packages/transcripts/package.json");
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
     manifest.version = "9.9.9";
     writeFileSync(manifestPath, JSON.stringify(manifest));
@@ -81,7 +81,7 @@ test("a retry selects only missing versions, and rejects registry errors or wron
 
 test("tarballs must match the cohort and resolve workspace protocols", () => {
   const directory = mkdtempSync(join(tmpdir(), "release-archives-"));
-  const providers = packages.find((pkg) => pkg.name === "@mitome/providers")!;
+  const transcripts = packages.find((pkg) => pkg.name === "@mitome/transcripts")!;
   const contents = join(directory, "contents");
   const archives = join(directory, "archives");
   mkdirSync(join(contents, "package"), { recursive: true });
@@ -89,20 +89,20 @@ test("tarballs must match the cohort and resolve workspace protocols", () => {
   const pack = (version: string, effect: string): void => {
     writeFileSync(
       join(contents, "package/package.json"),
-      JSON.stringify({ name: providers.name, version, dependencies: { effect } }),
+      JSON.stringify({ name: transcripts.name, version, dependencies: { effect } }),
     );
-    execFileSync("tar", ["-czf", join(archives, providers.archive), "-C", contents, "package"]);
+    execFileSync("tar", ["-czf", join(archives, transcripts.archive), "-C", contents, "package"]);
   };
   try {
-    pack(providers.version, "1.0.0");
-    expect(() => checkArchives([providers], archives)).not.toThrow();
+    pack(transcripts.version, "1.0.0");
+    expect(() => checkArchives([transcripts], archives)).not.toThrow();
     pack("9.9.9", "1.0.0");
-    expect(() => checkArchives([providers], archives)).toThrow();
-    pack(providers.version, "catalog:");
-    expect(() => checkArchives([providers], archives)).toThrow("retains workspace protocols");
-    pack(providers.version, "1.0.0");
+    expect(() => checkArchives([transcripts], archives)).toThrow();
+    pack(transcripts.version, "catalog:");
+    expect(() => checkArchives([transcripts], archives)).toThrow("retains workspace protocols");
+    pack(transcripts.version, "1.0.0");
     writeFileSync(join(archives, "unexpected.tgz"), "unexpected");
-    expect(() => checkArchives([providers], archives)).toThrow();
+    expect(() => checkArchives([transcripts], archives)).toThrow();
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
