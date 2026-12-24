@@ -2,13 +2,16 @@ import { Result, Schema } from "effect";
 
 export const catalogUrl = "https://models.dev/api.json";
 
+/** A usable `limit.context`, both as models.dev reports it and as the snapshot keeps it. */
+export const ContextWindow = Schema.Int.check(Schema.isGreaterThan(0));
+
 const ModelsDevEnvelope = Schema.Struct({
   openai: Schema.Struct({ models: Schema.Record(Schema.String, Schema.Unknown) }),
 });
 const ModelsDevModel = Schema.Struct({ id: Schema.NonEmptyString, tool_call: Schema.Boolean });
 // Checked apart from ModelsDevModel so a missing or malformed limit never drops a Model id.
 const ModelsDevContextLimit = Schema.Struct({
-  limit: Schema.Struct({ context: Schema.Int.check(Schema.isGreaterThan(0)) }),
+  limit: Schema.Struct({ context: ContextWindow }),
 });
 
 export interface OpenAiCatalogModel {
