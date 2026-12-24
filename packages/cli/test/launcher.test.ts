@@ -8,7 +8,7 @@ import { join, relative } from "node:path";
 import { text } from "node:stream/consumers";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test";
 import cliPackage from "../package.json" with { type: "json" };
 import { installLike } from "./support/installed.ts";
 import { launcher, realNode } from "./support/launcher.ts";
