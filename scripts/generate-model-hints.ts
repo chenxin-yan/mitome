@@ -127,6 +127,7 @@ export const catalogVersions = {
 export const providerDefaults = {
   openAiApiKeyEnv: ${JSON.stringify(openAiDefaults.defaultApiKeyEnv)},
   anthropicApiKeyEnv: ${JSON.stringify(anthropicDefaults.defaultApiKeyEnv)},
+  anthropicProfile: ${JSON.stringify(anthropicDefaults.defaultProfile)},
   codexHome: ${JSON.stringify(codexDefaults.defaultHome)},
 } as const;
 `,
