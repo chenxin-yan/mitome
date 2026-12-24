@@ -8,7 +8,7 @@ Mitome is developed at [github.com/chenxin-yan/mitome](https://github.com/chenxi
 
 ## Repository layout
 
-- `packages/mitome`, `packages/providers`, `packages/cli`, `packages/create-mitome`: one directory each, with tests under `test/`. These four form the planned release cohort; none is published yet.
+- `packages/mitome`, `packages/providers`, `packages/cli`, `packages/create-mitome`: one directory each, with tests under `test/`. The Effect-native versions of these four packages are not yet on npm.
 - `packages/config`: the shared TypeScript configuration.
 - `apps/docs`: this site (fumadocs on TanStack Start); pages live in `apps/docs/content/docs`.
 - `docs/adr`: architecture decision records; `GLOSSARY.md` at the root is the domain glossary every page and identifier follows. `docs/plans/mvp-plan.md` says what is built and `docs/plans/effect-native-library.md` what comes after it; `docs/research` is supporting evidence.
@@ -24,6 +24,18 @@ bun install
 ```
 
 Turbo runs package tasks; the root scripts below wrap it. `bun run dev:cli` runs the `mitome` launcher with `MITOME_HOME` set to the git-ignored `.dev-home`; the program it runs imports the built packages. A command it prints, such as the one that signs in, starts with `bun run dev:cli` and runs it again.
+
+## Try the checkout offline
+
+From the repository root, run the CLI with the sample Configuration in the test fixtures. It echoes your input without credentials or a network request to a Provider.
+
+```sh
+bun run build:pkgs
+bun run dev:cli --config packages/cli/test/fixtures/history run hello
+# heard: hello
+```
+
+Don't use `mitome init` for this first run. It installs dependencies from npm, where the `0.0.0` packages belong to an earlier design. The sample imports the workspace packages instead.
 
 ## Gates
 
