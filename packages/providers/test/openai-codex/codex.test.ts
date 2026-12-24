@@ -6,7 +6,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createSession, TurnError } from "@mitome/core";
-import { agent as definition, serve, spawnRuntime, sse } from "../support.js";
+import { agent as definition, serve, spawnRuntime, sse } from "../support/provider.js";
 import { writeCredential as writeCredentialEffect } from "../../src/openai-codex/credential-store.js";
 import { codex } from "../../src/openai-codex/index.js";
 

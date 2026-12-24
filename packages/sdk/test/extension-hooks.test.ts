@@ -2,7 +2,12 @@ import { describe, expect, test } from "vitest";
 import { Effect, Stream } from "effect";
 import { Response } from "effect/unstable/ai";
 import { defineAgent, defineExtension, withSession, type Extension } from "../src/index.js";
-import { jsonStringSchema, makeTestProvider, makeToolModel, stringSchema } from "./provider.js";
+import {
+  jsonStringSchema,
+  makeTestProvider,
+  makeToolModel,
+  stringSchema,
+} from "./support/provider.js";
 
 describe("@mitome/sdk Extension Hooks", () => {
   test("adapts Promise Hooks into the Core lifecycle in Agent Definition order", async () => {

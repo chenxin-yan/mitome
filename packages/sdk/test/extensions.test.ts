@@ -9,7 +9,7 @@ import { Response } from "effect/unstable/ai";
 import { createSession } from "@mitome/core";
 import { defineExtension } from "../src/index.js";
 import { instructionFiles, instructions } from "../src/extensions/index.js";
-import { makeTestProvider } from "./provider.js";
+import { makeTestProvider } from "./support/provider.js";
 
 const cwd = process.cwd();
 const temporaryDirectories: Array<string> = [];
@@ -72,7 +72,7 @@ describe("@mitome/sdk/extensions", () => {
 
   test("reads absolute paths without a base", () => {
     // SAFETY: fileURLToPath returns an absolute path; only a literal proves that statically, and
-    // extension.types.ts covers the literal contract.
+    // extension.test-d.ts covers the literal contract.
     const absolute = fileURLToPath(
       new URL("./fixtures/instructions.md", import.meta.url),
     ) as `/${string}`;

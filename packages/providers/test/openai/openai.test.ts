@@ -5,7 +5,7 @@ import { WebSocketServer } from "ws";
 import { Cause, Effect, Exit, Schema, Stream } from "effect";
 import { Tool, Toolkit } from "effect/unstable/ai";
 import { createSession, credentialDescriptor } from "@mitome/core";
-import { agent, fakeFetch, runWithKey, sse } from "../support.js";
+import { agent, fakeFetch, runWithKey, sse } from "../support/provider.js";
 import { openai } from "../../src/openai/index.js";
 
 type Json = typeof Schema.Json.Type;

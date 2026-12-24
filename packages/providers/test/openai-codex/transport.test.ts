@@ -12,7 +12,7 @@ import { requestFor } from "../../src/openai-codex/request.js";
 import { streamText } from "../../src/openai-codex/transport.js";
 import { type OAuthCredential } from "../../src/openai-codex/types.js";
 import { CredentialStoreError } from "../../src/shared/credential-store.js";
-import { sse } from "../support.js";
+import { sse } from "../support/provider.js";
 
 const credential = (
   access = "synthetic-access",
