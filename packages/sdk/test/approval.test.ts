@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { Result, Schema, Stream } from "effect";
 import { defineAgent, defineExtension, withSession, type InputSchema } from "../src/index.js";
 import { defineAgent as defineEffectAgent } from "../src/effect.js";
-import { makeTestProvider } from "./provider.js";
+import { makeTestProvider } from "./support/provider.js";
 
 const Action = Schema.Struct({ action: Schema.String });
 

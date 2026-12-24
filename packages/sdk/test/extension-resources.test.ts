@@ -17,7 +17,12 @@ import {
   defineExtension as defineCoreExtension,
   type Extension,
 } from "@mitome/core";
-import { jsonStringSchema, makeTestProvider, makeToolModel, stringSchema } from "./provider.js";
+import {
+  jsonStringSchema,
+  makeTestProvider,
+  makeToolModel,
+  stringSchema,
+} from "./support/provider.js";
 import { defineAgent, defineExtension, withSession } from "../src/index.js";
 
 const textModel = () =>

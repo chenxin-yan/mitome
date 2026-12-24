@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { Effect, Stream } from "effect";
 import { AiError, Response } from "effect/unstable/ai";
 import { TurnError, defineAgent, defineMitome, withSession } from "../src/index.js";
-import { makeDeterministicProvider, makeTestProvider } from "./provider.js";
+import { makeDeterministicProvider, makeTestProvider } from "./support/provider.js";
 
 describe("@mitome/sdk", () => {
   test("rejects a Host factory that was not called", () => {

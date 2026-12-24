@@ -8,7 +8,7 @@ interface TestModelOptions {
 }
 
 // Deliberately raw Service fake; use makeStreamingTestProvider below for the real
-// LanguageModel.make pipeline. Sibling copy: packages/sdk/test/provider.ts.
+// LanguageModel.make pipeline. Sibling copy: packages/sdk/test/support/provider.ts.
 type TestModelStream = Stream.Stream<Response.AnyPart, typeof Schema.Unknown.Type, any>;
 
 export const testLanguageModel = (

@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { credentialDescriptor } from "@mitome/core";
-import { serve } from "../support.js";
+import { serve } from "../support/provider.js";
 import {
   loadCredential as loadCredentialEffect,
   writeCredential as writeCredentialEffect,

@@ -11,7 +11,7 @@ import {
   withSession,
 } from "../src/index.js";
 import type { Transcript } from "../src/index.js";
-import { makeTestProvider } from "./provider.js";
+import { makeTestProvider } from "./support/provider.js";
 
 const textResponse = (text: string) =>
   Stream.fromIterable([

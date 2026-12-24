@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { Effect, Stream } from "effect";
 import { decodeStream } from "../../src/openai-codex/sse.js";
-import { sse } from "../support.js";
+import { sse } from "../support/provider.js";
 
 const encoder = new TextEncoder();
 const decode = (...chunks: ReadonlyArray<string>) =>

@@ -9,7 +9,12 @@ import {
   withSession,
   type InputSchema,
 } from "../src/index.js";
-import { jsonStringSchema, makeTestProvider, makeToolModel, stringSchema } from "./provider.js";
+import {
+  jsonStringSchema,
+  makeTestProvider,
+  makeToolModel,
+  stringSchema,
+} from "./support/provider.js";
 
 describe("@mitome/sdk Tool", () => {
   test("returns every input validation issue to the model without executing the Tool", async () => {

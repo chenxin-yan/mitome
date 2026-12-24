@@ -6,7 +6,7 @@ import { setTimeout } from "node:timers/promises";
 import { mkdir, mkdtemp, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { spawnRuntime } from "../support.js";
+import { spawnRuntime } from "../support/provider.js";
 import { modifyCredential, readCredential } from "../../src/shared/credential-store.js";
 
 type StoredCredential = typeof Schema.Json.Type;
