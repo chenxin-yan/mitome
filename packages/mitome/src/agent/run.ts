@@ -1,23 +1,17 @@
-import {
-  Context,
-  Effect,
-  Exit,
-  Fiber,
-  FiberSet,
-  Predicate,
-  Scope,
-  Struct,
-  type Types,
-} from "effect";
-import { Prompt, type Tool, Toolkit } from "effect/ai";
+import { Context, Effect, Exit, Fiber, FiberSet, Predicate, Scope, Struct } from "effect";
+import type { Types } from "effect";
+import { Prompt, Toolkit } from "effect/ai";
+import type { Tool } from "effect/ai";
 import { SessionReleasedError } from "../session/errors.js";
 import { localTools, withoutApprover } from "../session/gate.js";
 import { make } from "../session/session.js";
-import { loop, step, type StepOptions } from "../session/step.js";
+import { loop, step } from "../session/step.js";
+import type { StepOptions } from "../session/step.js";
 import { Turn } from "../session/turn.js";
 import { CommandFailedError, CommandNotFoundError, TranscriptSelectionError } from "./errors.js";
 import type * as Command from "./command.js";
-import { type AnyOptions, checkClashes, checkParts, isSetup } from "./internal.js";
+import { checkClashes, checkParts, isSetup } from "./internal.js";
+import type { AnyOptions } from "./internal.js";
 import type * as Extension from "./extension.js";
 import type { SessionOptions } from "./session.js";
 import { Transcripts } from "./transcripts.js";
@@ -47,9 +41,13 @@ const selectTranscript = Effect.fnUntraced(function* (
   if (latest === undefined && open === undefined) {
     return transcripts === undefined ? undefined : yield* transcripts.create(selection.create);
   }
-  if (transcripts === undefined) return yield* new TranscriptSelectionError({ reason: "no-store" });
+  if (transcripts === undefined) {
+    return yield* new TranscriptSelectionError({ reason: "no-store" });
+  }
   const found = yield* open === undefined ? transcripts.latest(latest) : transcripts.open(open);
-  if (found === undefined) return yield* new TranscriptSelectionError({ reason: "not-found" });
+  if (found === undefined) {
+    return yield* new TranscriptSelectionError({ reason: "not-found" });
+  }
   return found;
 });
 
@@ -69,19 +67,18 @@ const prepare = Effect.fnUntraced(function* (use: ReadonlyArray<Extension.Any>) 
   );
   yield* Effect.sync(() => checkClashes(added));
   const toolkits = added.flatMap(({ parts }) => (parts.tools === undefined ? [] : [parts.tools]));
+  // Each Extension binds only its own Toolkit's Tools, whatever else its map holds.
+  const bindings = added.map(({ parts: { tools, handlers } }) =>
+    tools === undefined ? {} : Struct.pick(handlers, Object.keys(tools.tools)),
+  );
   const tools =
     toolkits.length === 0
       ? undefined
       : yield* localTools(
           Toolkit.merge(...toolkits),
-          // Each Extension binds only its own Toolkit's Tools, whatever else its map holds. No
-          // prototype, so a Tool named `__proto__` keeps an own handler.
-          Object.assign(
-            Object.create(null),
-            ...added.map(({ parts: { tools, handlers } }) =>
-              tools === undefined ? {} : Struct.pick(handlers, Object.keys(tools.tools)),
-            ),
-          ),
+          // No prototype, so a Tool named `__proto__` keeps an own handler.
+          // oxlint-disable-next-line typescript/no-unsafe-argument -- no type relates the merged handler maps to the merged Toolkit
+          Object.assign(Object.create(null), ...bindings),
         );
   return { added, tools };
 });
@@ -91,6 +88,7 @@ const allocate = Effect.fnUntraced(function* (
   selection: SessionOptions,
   scope: Scope.Scope,
 ) {
+  // oxlint-disable-next-line typescript/no-unsafe-assignment -- `AnyOptions` erases its Extensions to `any`; `Agent.make` typed each
   const use: ReadonlyArray<Extension.Any> = agent.use ?? [];
   // What the setups acquire. Forked before anything else joins `scope`, so it is released last:
   // after the Session has drained its Turns and Commands, even of a finalizer added to it late.
@@ -132,12 +130,18 @@ const allocate = Effect.fnUntraced(function* (
           ],
     ),
   };
-  if (tools !== undefined) options.tools = tools;
+  if (tools !== undefined) {
+    options.tools = tools;
+  }
   const instructions = [agent, ...added.map(({ parts }) => parts)].flatMap(({ instructions }) =>
     instructions === undefined ? [] : [instructions],
   );
-  if (instructions.length > 0) options.instructions = instructions.join("\n\n");
-  if (agent.policy !== undefined) options.policy = agent.policy;
+  if (instructions.length > 0) {
+    options.instructions = instructions.join("\n\n");
+  }
+  if (agent.policy !== undefined) {
+    options.policy = agent.policy;
+  }
   const commands = new Map<string, Command.Any>();
   const listed = added.flatMap(({ name: extension, parts }) =>
     (parts.commands ?? []).map((command) => {
@@ -185,10 +189,13 @@ const allocate = Effect.fnUntraced(function* (
     command: (name: string, input: string) =>
       Effect.uninterruptibleMask((restore) =>
         Effect.gen(function* () {
-          if (Predicate.isTagged(commandFibers.state, "Closed"))
+          if (Predicate.isTagged(commandFibers.state, "Closed")) {
             return yield* new SessionReleasedError();
+          }
           const command = commands.get(name);
-          if (command === undefined) return yield* new CommandNotFoundError({ command: name });
+          if (command === undefined) {
+            return yield* new CommandNotFoundError({ command: name });
+          }
           // Not started immediately: the fiber must be in the set before it can run anything.
           const fiber = yield* FiberSet.run(
             commandFibers,

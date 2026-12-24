@@ -1,17 +1,9 @@
-import {
-  Cause,
-  Context,
-  Effect,
-  Exit,
-  Fiber,
-  Predicate,
-  Schema,
-  Stream,
-  Struct,
-  type Types,
-} from "effect";
-import { AiError, type Prompt, Response, Tool, type Toolkit } from "effect/ai";
-import { type ExecutionLimitError, ToolRegistrationError } from "./errors.js";
+import { Cause, Context, Effect, Exit, Fiber, Predicate, Schema, Stream, Struct } from "effect";
+import type { Types } from "effect";
+import { AiError, Response, Tool } from "effect/ai";
+import type { Prompt, Toolkit } from "effect/ai";
+import { ToolRegistrationError } from "./errors.js";
+import type { ExecutionLimitError } from "./errors.js";
 import { Approver } from "./approver.js";
 import type { StepOptions, TurnControl } from "./step.js";
 import type { TurnId } from "./turn.js";
@@ -144,12 +136,14 @@ export const localTools = Effect.fnUntraced(function* <
 export const withoutApprover = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
   Effect.provideService(effect, Approver, undefined);
 
-// oxlint-disable-next-line anti-slop/no-unsafe-dictionary-type -- the fields of a record not yet checked, which can hold anything
+// oxlint-disable-next-line quality/no-unsafe-dictionary-type -- the fields of a record not yet checked, which can hold anything
 type Fields = Readonly<Record<string, unknown>>;
 
 /** Whether `Schema.Json` reads `value` field by field: a record whose prototype has no prototype. */
 const isPlainRecord = (value: unknown): value is Fields => {
-  if (!Predicate.isObject(value)) return false;
+  if (!Predicate.isObject(value)) {
+    return false;
+  }
   const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === null || Object.getPrototypeOf(prototype) === null;
 };
@@ -161,11 +155,16 @@ const isPlainRecord = (value: unknown): value is Fields => {
 const freezePlainData = <A>(value: A): void => {
   const seen = new Set<object>();
   // A work list rather than recursion, so nesting as deep as `Schema.Json` accepts is frozen too.
+  // oxlint-disable-next-line typescript/no-restricted-types -- property values of an arbitrary input are unknown until inspected
   const pending: Array<unknown> = [value];
   while (pending.length > 0) {
     const next = pending.pop();
-    if (!Predicate.isObjectOrArray(next) || seen.has(next)) continue;
-    if (!Array.isArray(next) && !isPlainRecord(next)) continue;
+    if (!Predicate.isObjectOrArray(next) || seen.has(next)) {
+      continue;
+    }
+    if (!Array.isArray(next) && !isPlainRecord(next)) {
+      continue;
+    }
     seen.add(next);
     Object.freeze(next);
     for (const key of Reflect.ownKeys(next)) {
@@ -203,8 +202,12 @@ const toolDefault = <Tools extends Record<string, Tool.Any>>(
   prompt: Prompt.Prompt,
 ): Effect.Effect<ToolDecision> => {
   const needsApproval = tool.needsApproval;
-  if (needsApproval === undefined || needsApproval === false) return Effect.succeed("allow");
-  if (needsApproval === true) return Effect.succeed("ask");
+  if (needsApproval === undefined || needsApproval === false) {
+    return Effect.succeed("allow");
+  }
+  if (needsApproval === true) {
+    return Effect.succeed("ask");
+  }
   return Effect.suspend(() => {
     const flagged = needsApproval(request.params, {
       toolCallId: request.toolCallId,
@@ -252,7 +255,9 @@ export const dispatch = Effect.fnUntraced(function* <Tools extends Record<string
         Effect.gen(function* () {
           const tool = tools[call.name];
           // Unreachable: a response is classified against these Tools, so its call names one.
-          if (tool === undefined) return yield* denial("Tool call names no registered Tool");
+          if (tool === undefined) {
+            return yield* denial("Tool call names no registered Tool");
+          }
           const { policy, restrictions = [] } = options;
           const decided = yield* orDeny(
             policy === undefined
@@ -275,7 +280,9 @@ export const dispatch = Effect.fnUntraced(function* <Tools extends Record<string
               ),
             );
             // Only a stricter decision replaces it, so the first of the strictest kind keeps its reason.
-            if (strictness[restricted.kind] > strictness[verdict.kind]) verdict = restricted;
+            if (strictness[restricted.kind] > strictness[verdict.kind]) {
+              verdict = restricted;
+            }
           }
           if (verdict.kind === "deny") {
             return yield* denial("Tool call was denied by policy", verdict.reason);
@@ -350,7 +357,9 @@ export const dispatch = Effect.fnUntraced(function* <Tools extends Record<string
               (): Stream.Success<typeof stream> | undefined => undefined,
               (latest, output) => (output.preliminary ? latest : output),
             );
-            if (final === undefined) return yield* Effect.die(new Error("Tool produced no result"));
+            if (final === undefined) {
+              return yield* Effect.die(new Error("Tool produced no result"));
+            }
             return Response.makePart("tool-result", {
               id: call.id,
               name: call.name,
@@ -365,7 +374,9 @@ export const dispatch = Effect.fnUntraced(function* <Tools extends Record<string
           }),
         ),
       );
-      if (Predicate.isTagged(refusal, "ExecutionLimitError")) return yield* refusal;
+      if (Predicate.isTagged(refusal, "ExecutionLimitError")) {
+        return yield* refusal;
+      }
       // The Model is told of every denial: an error-mode Tool gets the failed result a return-mode
       // Tool gets. A denied call's handler never ran, so whatever native handling made of the denial
       // is replaced. A defect beside it propagates, and so does an interruption: an interrupted

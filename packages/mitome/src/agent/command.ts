@@ -1,5 +1,7 @@
-import { Data, type Effect } from "effect";
-import { CommandTypeId, type NoTurn } from "./internal.js";
+import { Data } from "effect";
+import type { Effect } from "effect";
+import { CommandTypeId } from "./internal.js";
+import type { NoTurn } from "./internal.js";
 
 /** What the Host does after a Command: show text to the person, or start a Turn with an input. */
 export type Result = Data.TaggedEnum<{
